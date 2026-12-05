@@ -2,7 +2,7 @@
 
 A Vietnamese static website for the CO5177 course portfolio, semester 261 of the 2026–2027 academic year. Group **SlightSeek** presents three reports: [Tabular](pages/projects/tabular.html), [Text](pages/projects/text.html), and [Image](pages/projects/image.html).
 
-Phạm Duy Anh (2310139) contributed to Text and Image. Nguyễn Phan Tuấn Duy (2310491) contributed to Tabular and Text. Each report links to a Colab notebook and a local notebook download. The report pages mark PDF and YouTube resources as pending. See the [course requirements](requirements.md) for the submission checklist and LMS requirements.
+Phạm Duy Anh (2310139) contributed to Text and Image. Nguyễn Phan Tuấn Duy (2310491) contributed to Tabular and Text. Each report links to a Colab notebook, a local notebook download, and its PDF under [pages/reports/](pages/reports/). PDFs can be viewed inline or downloaded; YouTube resources remain pending. See the [course requirements](requirements.md) for the submission checklist and LMS requirements.
 
 ## Local development
 
@@ -21,6 +21,8 @@ Open `http://127.0.0.1:8000/`. Preview uses the checked-in HTML, local CSS, and 
 | [pages/partials/](pages/partials/) | Shared header and footer sources |
 | [pages/assets/site.css](pages/assets/site.css) and [navigation.js](pages/assets/navigation.js) | Layout, themes, print styles, and mobile drawer behavior |
 | [pages/notebooks/](pages/notebooks/) and [ipynb/](ipynb/) | Website downloads and repository notebook sources, respectively |
+| [pages/reports/](pages/reports/) | Published PDF reports for Tabular, Text and Image |
+| [report/IMAGE_TEXT_README.md](report/IMAGE_TEXT_README.md) and [report/TABULAR_README.md](report/TABULAR_README.md) | Standalone LaTeX sources, evidence and Overleaf build instructions |
 | [scripts/build_site.py](scripts/build_site.py) | Expands the shared marker blocks in the homepage and reports |
 | [Pages workflow](.github/workflows/pages.yml) | Builds and packages the static site on GitHub Actions |
 

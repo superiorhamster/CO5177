@@ -1,0 +1,414 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\ReportKind}{Tabular}
+\newcommand{\ReportTitle}{Dự đoán nhóm thu nhập}
+\newcommand{\ReportSubtitle}{Adult Census Income (Tabular)\\So sánh Dummy, XGBoost, MLP, KNN và SVM}
+\input{report-style.tex}
+\begin{document}
+\hypersetup{pageanchor=false}
+\reportcover
+\pagestyle{empty}
+\tableofcontents
+\clearpage
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\section{Mô tả bài toán và tập dữ liệu}
+\subsection{Mục tiêu và phạm vi}
+Bài toán dự đoán thu nhập hằng năm của một cá nhân có vượt 50.000 USD hay không,
+dựa trên các thuộc tính nhân khẩu học, học vấn và nghề nghiệp.
+Thực nghiệm so sánh năm mô hình: DummyClassifier làm mốc tham chiếu,
+XGBoost, mạng MLP, K-Nearest Neighbors (KNN) và Support Vector Machine (SVM).
+Ba câu hỏi được quan tâm là: dữ liệu cần xử lý những vấn đề gì;
+các pipeline nhận diện lớp thu nhập cao tốt đến đâu;
+và mô hình nào cân bằng Precision--Recall tốt nhất trên cùng tập Test.
+
+Báo cáo dựa trên notebook \path{Adult_Census_Income_Modeling_Updated.ipynb}
+và các hình, bảng kết quả đã lưu trong kho dự án, với seed 42.
+Đây là phân tích bằng chứng của thực nghiệm hiện có;
+quá trình biên soạn không chạy lại huấn luyện hoặc xác nhận một phiên Colab mới.
+
+\subsection{Nguồn và cấu trúc dữ liệu}
+Adult của UCI Machine Learning Repository gồm 48.842 quan sát và 14 đặc trưng đầu vào,
+được trích từ dữ liệu điều tra dân số Hoa Kỳ năm 1994 \cite{adult}.
+Notebook nạp bằng \texttt{fetch\_ucirepo(id=2)} với \texttt{ucimlrepo==0.0.7}.
+Nhãn \texttt{income} được chuẩn hóa khoảng trắng và dấu chấm cuối nhãn;
+ký hiệu thiếu \texttt{?} được chuyển thành giá trị thiếu.
+
+\begin{table}[H]\centering\small
+\caption{Mười bốn đặc trưng đầu vào; kiểu biến phản ánh cách xử lý trong notebook.}
+\begin{tabularx}{\linewidth}{llY}\toprule
+Đặc trưng & Nhóm xử lý & Ý nghĩa\\\midrule
+age & Số & Tuổi của cá nhân.\\
+workclass & Danh mục & Loại hình hoặc khu vực làm việc.\\
+fnlwgt & Số & Trọng số khảo sát gán cho cá nhân.\\
+education & Danh mục & Trình độ học vấn.\\
+education-num & Thứ bậc & Mã số biểu diễn các bậc học vấn.\\
+marital-status & Danh mục & Tình trạng hôn nhân.\\
+occupation & Danh mục & Nghề nghiệp.\\
+relationship & Danh mục & Quan hệ trong hộ gia đình.\\
+race & Danh mục & Nhóm chủng tộc.\\
+sex & Nhị phân & Giới tính được ghi trong bộ dữ liệu.\\
+capital-gain & Số & Khoản lãi vốn.\\
+capital-loss & Số & Khoản lỗ vốn.\\
+hours-per-week & Số & Số giờ làm việc mỗi tuần.\\
+native-country & Danh mục & Quốc gia xuất thân.\\\bottomrule
+\end{tabularx}\end{table}
+
+Theo cách phân nhóm thực nghiệm, có năm biến số và chín biến phân loại,
+trong đó \texttt{education-num} là biến thứ bậc dù được lưu bằng số nguyên.
+Nhãn \texttt{<=50K} được mã hóa thành 0, \texttt{>50K} thành 1.
+Lớp dương xuyên suốt báo cáo là thu nhập trên 50.000 USD.
+
+\section{Khảo sát toàn cục và kiểm tra tính hợp lệ}
+\subsection{Phân phối nhãn và giá trị thiếu}
+Trên toàn bộ dữ liệu, lớp \texttt{<=50K} có 37.155 quan sát (76,07\%),
+lớp \texttt{>50K} có 11.687 quan sát (23,93\%).
+Mất cân bằng này khiến Accuracy đơn lẻ có thể che khuất khả năng nhận diện lớp dương.
+
+\plate[0.78]{income_full.png}{Phân phối nhãn trên 48.842 quan sát trước lọc.
+Lớp thu nhập trên 50.000 USD chỉ chiếm khoảng một phần tư dữ liệu.}{income-full}
+\input{tables/tabular-missing.tex}
+Có 3.620 hàng (7,41\%) thiếu ít nhất một giá trị, còn 45.222 hàng đầy đủ.
+Tổng số ô thiếu là 6.465; một hàng có thể thiếu ở nhiều cột nên số ô thiếu khác số hàng thiếu.
+Notebook giữ các hàng này, chia tập trước rồi mới fit bộ điền khuyết trên Train.
+
+\plate[0.85]{missing_values.png}{Tình trạng thiếu dữ liệu.
+Khung tổng thể đếm hàng thiếu; các khung thành phần đếm ô thiếu của từng cột.}{missing}
+
+\subsection{Trùng lặp và giá trị không hợp lệ}
+So sánh trên tất cả cột, kể cả nhãn, phát hiện 52 lần xuất hiện lặp sau lần đầu,
+chiếm 0,1065\%. Có 101 hàng thuộc các nhóm trùng nếu tính cả lần xuất hiện đầu tiên.
+Notebook giữ chúng vì không có mã định danh cá nhân và hai hàng có cùng thuộc tính
+chưa đủ để xác định chắc chắn là cùng một người.
+Việc giữ bản ghi giống nhau cũng có nghĩa chưa loại trừ khả năng chúng nằm ở các tập khác nhau.
+
+\plate[0.65]{duplicates.png}{Bản ghi trùng trên toàn bộ cột.
+Biểu đồ đếm 52 lần xuất hiện lặp, không phải 101 thành viên của các nhóm trùng.}{duplicates}
+Sáu cột \texttt{age}, \texttt{fnlwgt}, \texttt{education-num},
+\texttt{capital-gain}, \texttt{capital-loss}, \texttt{hours-per-week}
+đều không có giá trị âm. Bước lọc loại 0 hàng, giữ đủ 48.842 quan sát.
+Kiểm tra này chỉ xác nhận điều kiện không âm; không chứng minh mọi giá trị đều chính xác về nội dung.
+
+\section{Chia tập và khảo sát trên Train}
+\subsection{Giao thức Train/Validation/Test}
+Dữ liệu do UCI loader trả về được chia lại theo tỷ lệ 70/15/15,
+không sử dụng trực tiếp phân hoạch train/test gốc như một benchmark cố định.
+Hai lần \texttt{train\_test\_split} dùng phân tầng theo nhãn và seed 42:
+giữ 70\% Train, sau đó chia đều 30\% còn lại thành Validation và Test.
+
+\begin{table}[H]\centering\small
+\caption{Số quan sát ở từng tập; phân phối nhãn gần như được bảo toàn.}
+\begin{tabular}{lrrrr}\toprule
+Tập & Tổng & Tỷ lệ (\%) & Nhãn 0 & Nhãn 1\\\midrule
+Train & 34.189 & 70 & 26.008 & 8.181\\
+Validation & 7.326 & 15 & 5.573 & 1.753\\
+Test & 7.327 & 15 & 5.574 & 1.753\\\midrule
+Tổng & 48.842 & 100 & 37.155 & 11.687\\\bottomrule
+\end{tabular}\label{tab:split}\end{table}
+Train dùng để fit tiền xử lý, xác định biên capping, chọn đặc trưng và huấn luyện.
+Validation dùng early stopping cho XGBoost và MLP.
+Test được đánh giá sau khi cấu hình đã cố định.
+Chia theo hàng tạo các chỉ mục tách biệt, nhưng không xác lập mức độc lập theo cá nhân
+vì thiếu mã định danh và vẫn giữ những hàng trùng thuộc tính.
+
+\subsection{Điền khuyết và phân phối trên Train}
+Các biến số dùng median; các biến phân loại, gồm mã học vấn thứ bậc, dùng mode.
+Hai \texttt{SimpleImputer} chỉ fit trên Train rồi áp dụng lại cho Validation/Test.
+Điền đơn trị giữ được số hàng nhưng có thể làm tăng tần suất các mức phổ biến.
+
+\input{tables/tabular-imputation.tex}
+Train có 26.008 mẫu âm và 8.181 mẫu dương, tỷ lệ khoảng 3,179:1.
+Tỷ lệ này được dùng tính trọng số lớp dương cho XGBoost và MLP;
+không lấy tỷ lệ trên Test để thiết lập mô hình.
+
+\plate[0.75]{income_train.png}{Nhãn trên Train trước cân bằng lớp.
+Chiến lược xử lý mất cân bằng được chọn riêng cho từng pipeline.}{income-train}
+\input{tables/tabular-numeric.tex}
+Hai biến vốn có trung vị bằng 0 và lệch phải mạnh:
+\texttt{capital-gain} có độ lệch 12,19, \texttt{capital-loss} là 4,58.
+\texttt{fnlwgt} có thang đo lớn hơn nhiều so với tuổi và giờ làm,
+là lý do cần chuẩn hóa khi dùng mô hình nhạy khoảng cách hoặc gradient.
+Mã học vấn được mô tả bằng thống kê số để quan sát phân phối,
+nhưng các bước đo liên hệ và SMOTENC vẫn xem nó là biến phân loại thứ bậc.
+
+\input{tables/tabular-categorical.tex}
+Ví dụ, \texttt{native-country} có 41 mức và mức United-States chiếm 91,38\%;
+\texttt{race} có mức White chiếm 85,52\%.
+Các tỷ lệ này mô tả thành phần mẫu, không phải tỷ lệ đã hiệu chỉnh cho toàn bộ dân số.
+Histogram/boxplot đầy đủ và biểu đồ tần suất danh mục được giữ trong gói nguồn,
+ở \path{figures/numeric_distributions_train.png} và
+\path{figures/categorical_distributions_train.png}.
+
+\subsection{Giới hạn cực trị bằng ba lần IQR}
+Với từng biến số, tính $IQR=Q_3-Q_1$ trên Train và capping vào đoạn
+$[Q_1-3IQR,\ Q_3+3IQR]$. Cùng các biên đó được áp dụng cho cả ba tập.
+Nếu $IQR=0$, bỏ qua cột; mã học vấn thứ bậc không nằm trong nhóm capping.
+
+\input{tables/tabular-capping.tex}
+Hai biến vốn có $Q_1=Q_3=0$ nên không bị đưa toàn bộ về 0.
+\texttt{hours-per-week} bị giới hạn vào [25; 60], làm thay đổi 4.606 giá trị Train (13,47\%),
+996 Validation và 1.029 Test. \texttt{fnlwgt} có 149 giá trị Train thay đổi.
+Capping giữ nguyên số hàng nhưng có thể thay đổi các giá trị cực trị hợp lệ;
+chưa có đối chiếu trước/sau capping để lượng hóa lợi ích riêng của bước này.
+
+\subsection{Liên hệ giữa các đặc trưng}
+Pearson khảo sát tương quan tuyến tính giữa các biến số với ngưỡng $|r|\geq0,70$.
+Cramér's V khảo sát liên hệ giữa các biến phân loại với ngưỡng $V\geq0,70$.
+Cặp duy nhất đạt ngưỡng là \texttt{education} và \texttt{education-num}, $V=1,0000$.
+Quy tắc ưu tiên giữ mã học vấn thứ bậc nên loại \texttt{education}, còn 13 đặc trưng gốc.
+
+\plate[0.78]{pearson_train.png}{Tương quan Pearson trên Train sau điền khuyết và capping.
+Không có cặp biến số đạt ngưỡng sàng lọc $|r|\geq0,70$.}{pearson}
+\plate[0.83]{cramers_v_train.png}{Cramér's V giữa các biến phân loại.
+Education và education-num đạt 1,00, dẫn tới giữ mã thứ bậc và loại education.}{cramers}
+Một hệ số liên hệ cao không tự chứng minh quan hệ nhân quả.
+Quy tắc loại ở đây nhằm giảm biểu diễn dư thừa; chưa có ablation chứng minh mức tăng chất lượng do loại biến.
+
+\subsection{Liên hệ với nhãn thu nhập}
+Point-biserial đo liên hệ giữa biến số và nhãn nhị phân;
+Cramér's V dùng với biến phân loại; Mutual Information (MI) ước lượng phụ thuộc thống kê.
+Khi ước lượng MI, các biến phân loại được khai báo là rời rạc.
+
+\input{tables/tabular-relevance.tex}
+Chỉ loại một biến khi MI bằng đúng 0 trước làm tròn, đồng thời
+$|r_{pb}|<0,05$ với biến số hoặc $V<0,05$ với biến phân loại.
+Không có biến nào thỏa đồng thời hai điều kiện nên không loại thêm.
+\texttt{native-country} vẫn được giữ với $V=0,09754$ và $MI=0,00576$.
+\texttt{fnlwgt} có tương quan tuyến tính gần 0 ($-0,00565$) nhưng MI dương (0,02835),
+minh họa vì sao không đồng nhất tương quan tuyến tính thấp với hoàn toàn không có thông tin.
+
+\plate{target_relevance_train.png}{Ba thước đo liên hệ với nhãn trên Train.
+Các khung có thang đo khác nhau; MI không phải feature importance của XGBoost đã huấn luyện.}{relevance}
+\plate{numeric_by_income_train.png}{Phân phối tuổi, giờ làm và lãi vốn theo nhãn trên Train.
+Boxplot cho thấy sự khác biệt phân phối quan sát được, không cô lập ảnh hưởng của từng thuộc tính.}{numeric-target}
+Biểu đồ tỷ lệ thu nhập theo nhóm danh mục cũng được giữ trong gói nguồn,
+\path{figures/categorical_by_income_train.png}. Hình chỉ hiển thị các mức có ít nhất 50 quan sát.
+Ngưỡng 50 phục vụ việc đọc biểu đồ, không tham gia chọn đặc trưng hoặc huấn luyện.
+
+\section{Tiền xử lý đầu vào mô hình}
+\subsection{Mã hóa và chuẩn hóa}
+Sau lựa chọn còn năm biến số, một biến thứ bậc và bảy biến danh mục.
+\texttt{OneHotEncoder} dùng \texttt{handle\_unknown='ignore'}
+và \texttt{sparse\_output=False}, fit trên Train gốc sau xử lý,
+tạo 83 cột nhị phân cho bảy biến danh mục.
+Ghép năm biến số và một mã học vấn tạo $5+1+83=89$ chiều.
+Một mức chưa gặp ở Train được mã hóa bằng toàn số 0 trong nhóm cột tương ứng.
+
+Hai \texttt{StandardScaler} riêng fit trên Train cho nhóm số và mã học vấn.
+Các cột One-Hot giữ 0/1. Chuẩn hóa học vấn bảo toàn thứ tự,
+đồng thời đưa vào giả định khoảng cách đều giữa các mã liên tiếp đối với mô hình dùng nhánh Scaled.
+Không fit lại encoder hoặc scaler trên Validation/Test.
+
+\begin{table}[H]\centering\small
+\caption{Ba nhánh Train; Validation/Test giữ phân phối ban đầu và không resample.}
+\begin{tabular}{llrl}\toprule
+Nhánh & Số hàng & Số chiều & Mô hình\\\midrule
+Encoded & 34.189 & 89 & Dummy, XGBoost\\
+Scaled & 34.189 & 89 & MLP, SVM\\
+SMOTENC Scaled & 52.016 & 89 & KNN\\\bottomrule
+\end{tabular}\end{table}
+Encoded giữ thang đo biến số sau capping và mã học vấn gốc.
+Scaled chuẩn hóa hai nhóm đó, giữ nguyên các cột One-Hot.
+Khi dự đoán Test, KNN cũng nhận đầu vào Scaled; SMOTENC chỉ phục vụ huấn luyện.
+
+\subsection{SMOTENC riêng cho KNN}
+SMOTENC dành cho dữ liệu hỗn hợp số và phân loại \cite{smotenc}.
+Notebook dùng \texttt{k\_neighbors=5}, seed 42, trên Train.
+Các biến số được chuẩn hóa trước khi tìm láng giềng;
+nominal và mã học vấn được chỉ rõ là biến phân loại.
+Sau tái lấy mẫu, áp dụng encoder và scaler học vấn đã fit trên Train gốc;
+biến số đã chuẩn hóa đi thẳng vào đầu ra, tránh scale lần thứ hai.
+
+\begin{table}[H]\centering\small
+\caption{Phân phối Train của KNN trước và sau SMOTENC.}
+\begin{tabular}{lrr}\toprule
+Nhãn & Train gốc & Sau SMOTENC\\\midrule
+0: thu nhập không quá 50.000 USD & 26.008 & 26.008\\
+1: thu nhập trên 50.000 USD & 8.181 & 26.008\\\midrule
+Tổng & 34.189 & 52.016\\\bottomrule
+\end{tabular}\end{table}
+SMOTENC tạo thêm 17.827 mẫu huấn luyện tổng hợp, không phải quan sát thực mới.
+Phân phối 50/50 sau resampling không dùng để ước lượng tỷ lệ thu nhập của dân số.
+Notebook kiểm tra các mức phân loại sinh ra vẫn nằm trong miền từng cột của Train;
+điều này chưa bảo đảm mọi tổ hợp thuộc tính mới đều tương ứng với một cá nhân hợp lệ.
+
+\subsection{Kiểm tra toàn vẹn pipeline}
+Output notebook ghi nhận bảy ma trận cùng 89 chiều:
+ba nhánh Train, hai nhánh Validation và hai nhánh Test.
+Các kiểm tra đối chiếu tên/thứ tự cột, thứ tự hàng với nhãn,
+kiểu số, giá trị hữu hạn, nhãn 0/1 và miền 0/1 của cột One-Hot.
+Validation và Test không đổi số hàng hoặc phân phối nhãn sau chia tập.
+Đây là kiểm tra nhất quán dữ liệu đầu vào, không thay thế đánh giá độ khái quát hóa.
+
+\section{Cấu hình và huấn luyện mô hình}
+\subsection{DummyClassifier}
+Dummy dùng \texttt{strategy='most\_frequent'} trên Train Encoded,
+luôn dự đoán lớp 0. Nó cho biết mức Accuracy có thể đạt chỉ bằng mất cân bằng lớp,
+không học quan hệ giữa đặc trưng và nhãn.
+
+\subsection{XGBoost}
+XGBoost dùng đầu vào Encoded và trọng số lớp dương
+$w_+=26008/8181\approx3,1791$ thông qua \texttt{scale\_pos\_weight}.
+Những tham số chính của bộ phân loại được trình bày ở Bảng~\ref{tab:xgb-config};
+ý nghĩa tham số theo tài liệu XGBoost \cite{xgb}.
+
+\begin{table}[H]\centering\small
+\caption{Cấu hình XGBoost được sử dụng.}\label{tab:xgb-config}
+\begin{tabular}{ll}\toprule
+Tham số & Giá trị\\\midrule
+objective / eval\_metric & binary:logistic / logloss\\
+n\_estimators / max\_depth & 1.000 / 4\\
+learning\_rate & 0,05\\
+subsample / colsample\_bytree & 0,8 / 0,8\\
+min\_child\_weight & 3\\
+reg\_lambda / reg\_alpha & 2 / 0,1\\
+scale\_pos\_weight & $26008/8181$\\
+early\_stopping\_rounds & 50\\
+tree\_method / n\_jobs & hist / -1\\
+random\_state & 42\\\bottomrule
+\end{tabular}\end{table}
+Validation log loss dùng xác định điểm dừng, không phải Test F1.
+Vòng tốt nhất có chỉ mục 614 nếu đếm từ 0; dự đoán sử dụng 615 vòng đầu
+với \texttt{iteration\_range=(0,615)}.
+
+\subsection{Mạng nơ-ron MLP}
+Kiến trúc là $89\rightarrow128\rightarrow64\rightarrow1$,
+ReLU và Dropout 0,3 sau tầng 128 nút, ReLU và Dropout 0,2 sau tầng 64 nút.
+Đầu ra là logit. \texttt{BCEWithLogitsLoss} đặt \texttt{pos\_weight} bằng $26008/8181$;
+AdamW dùng learning rate 0,001, weight decay 0,0001, batch 256.
+Giới hạn 100 epoch, patience 10 theo weighted loss Validation.
+Khi dự đoán, áp dụng sigmoid và ngưỡng 0,5.
+
+\plate[0.85]{mlp_training_curves.png}{Weighted loss của MLP theo epoch.
+Mô hình chạy 18 epoch trên CUDA, khôi phục checkpoint epoch 8 với Validation loss 0,55627.}{mlp-loss}
+Loss Train ghi nhận khi Dropout hoạt động, còn Validation ở chế độ eval.
+Vì vậy, không diễn giải chênh lệch hai đường chỉ bằng độ khó của hai tập.
+Checkpoint tốt nhất theo loss có trọng số cũng không được lựa chọn trực tiếp bằng F1.
+
+\subsection{K-Nearest Neighbors}
+KNN dùng Train SMOTENC Scaled với bảy láng giềng,
+trọng số theo khoảng cách (\texttt{weights} bằng \texttt{distance}),
+metric Minkowski với $p=2$ tương đương khoảng cách Euclid,
+và \texttt{n\_jobs=-1}. Bảy láng giềng của classifier khác với năm láng giềng
+ở bước tạo mẫu SMOTENC. Đầu vào dự đoán là Test Scaled.
+
+\subsection{Support Vector Machine}
+SVM dùng Train Scaled, kernel RBF, $C=1$, \texttt{gamma='scale'},
+\texttt{class\_weight='balanced'}, \texttt{probability=False},
+\texttt{cache\_size=1000}, seed 42.
+Trọng số lớp tính từ tần suất Train. Dự đoán nhãn theo classifier;
+ROC-AUC dùng \texttt{decision\_function}, không giả định điểm này là xác suất.
+
+\section{Kết quả và phân tích trên Test}
+\subsection{Độ đo và nguyên tắc so sánh}
+Cả năm mô hình được đánh giá trên cùng 7.327 mẫu Test,
+gồm 5.574 mẫu âm và 1.753 mẫu dương.
+Với lớp dương \texttt{>50K},
+\[
+P=\frac{TP}{TP+FP},\qquad R=\frac{TP}{TP+FN},\qquad
+F1=\frac{2TP}{2TP+FP+FN}.
+\]
+Accuracy là $(TP+TN)/N$. F1 ở đây là \textbf{F1 của lớp dương}, không phải macro-F1.
+Khi không có mẫu dự đoán dương, Precision được ghi bằng 0 theo cấu hình đánh giá.
+ROC-AUC mô tả khả năng xếp hạng qua các ngưỡng, dùng xác suất của Dummy/XGBoost/MLP/KNN
+và điểm quyết định của SVM.
+
+\input{tables/tabular-test.tex}
+Bảng dùng thang 0--1 và làm tròn bốn chữ số sau dấu thập phân.
+XGBoost dẫn đầu theo F1 (0,7126), Accuracy (0,8339), Precision (0,6080)
+và ROC-AUC (0,9289). SVM xếp thứ hai theo F1 (0,6775),
+trong khi MLP có Recall cao nhất (0,8648).
+Chênh lệch F1 XGBoost--SVM tính từ số chưa làm tròn là khoảng 0,03515,
+tương đương 3,51 điểm phần trăm.
+
+\plate{test_metrics_comparison.png}{Năm chỉ số trên cùng Test.
+Dummy đạt Accuracy 0,7607 nhưng Recall và F1 lớp dương bằng 0,
+cho thấy Accuracy đơn lẻ chưa đủ với dữ liệu mất cân bằng.}{metrics}
+
+\subsection{Ma trận nhầm lẫn và đánh đổi Precision--Recall}
+\input{tables/tabular-confusion.tex}
+\plate{test_confusion_matrices.png}{Ma trận nhầm lẫn của năm mô hình:
+hàng là nhãn thật, cột là dự đoán; thứ tự nhãn 0 rồi 1.
+Các số đếm cho thấy mức giảm bỏ sót lớp dương và mức tăng dương tính giả so với Dummy.}{confusion}
+
+XGBoost nhận diện đúng 1.509/1.753 mẫu dương và bỏ sót 244 mẫu.
+Đổi lại, 973 mẫu thu nhập không quá 50.000 USD bị dự đoán thành thu nhập cao;
+Precision 60,80\% cho biết khoảng 39,20\% dự đoán dương là sai ở ngưỡng hiện tại.
+Tổng lỗi XGBoost là 1.217, ít hơn Dummy 536 lỗi, giảm khoảng 30,58\% số lỗi của mốc tham chiếu.
+
+MLP nhận diện thêm 7 mẫu dương so với XGBoost (1.516 so với 1.509),
+nhưng có thêm 247 dương tính giả (1.220 so với 973).
+Vì vậy, dù Recall cao hơn khoảng 0,40 điểm phần trăm,
+MLP có tổng lỗi nhiều hơn 240 mẫu và F1 thấp hơn.
+Đây là đánh đổi cụ thể trong lần chạy này, không kết luận một kiến trúc luôn trội hơn kiến trúc khác.
+
+KNN còn bỏ sót 408 mẫu dương, F1 đạt 0,6414.
+Thực nghiệm chưa có cặp KNN trước/sau SMOTENC trên cùng cấu hình,
+nên chưa tách được lợi ích riêng của resampling khỏi ảnh hưởng của classifier và tiền xử lý.
+
+\subsection{Khả năng xếp hạng qua ROC-AUC}
+\plate[0.82]{test_roc.png}{Đường ROC trên Test.
+XGBoost có AUC cao nhất; Dummy cho điểm hằng nên AUC bằng 0,5 và trùng đường tham chiếu.}{roc}
+MLP có ROC-AUC 0,9108, cao hơn SVM (0,9020), nhưng F1 tại ngưỡng dự đoán hiện tại thấp hơn.
+AUC và F1 trả lời hai câu hỏi khác nhau: xếp hạng qua nhiều ngưỡng
+và cân bằng Precision--Recall tại một quy tắc quyết định cụ thể.
+Chưa có thí nghiệm tối ưu ngưỡng hoặc hiệu chỉnh xác suất trong kết quả đang báo cáo.
+Nếu bổ sung, việc chọn ngưỡng cần dựa trên Validation và chỉ đánh giá Test sau khi chốt.
+
+\section{Tổng kết và hướng mở rộng}
+Quy trình giữ đủ 48.842 quan sát, xử lý thiếu dữ liệu sau chia tập,
+giới hạn cực trị bằng tham số Train và giữ 13 đặc trưng gốc sau sàng lọc.
+Mỗi nhánh có 89 chiều; chỉ KNN sử dụng 52.016 mẫu Train sau SMOTENC.
+Trên cùng Test seed 42, XGBoost cân bằng Precision--Recall tốt nhất theo F1 lớp dương 0,7126,
+còn MLP có tỷ lệ nhận diện mẫu dương cao nhất 86,48\%.
+
+Kết quả dựa trên một lần chia, chưa có khoảng tin cậy hoặc kiểm định độ ổn định.
+Các bản ghi giống nhau được giữ, thiếu định danh cá nhân;
+dữ liệu lịch sử và cách chia lại không xác lập khả năng khái quát hóa sang thời kỳ/quần thể khác.
+\texttt{fnlwgt} được dùng như đặc trưng dự đoán, không dùng làm trọng số tính các metric,
+nên các chỉ số là đánh giá theo hàng trong Test chứ không phải ước lượng có trọng số cho dân số.
+Chưa có ablation cho capping, lựa chọn biến và cân bằng lớp;
+không quy toàn bộ mức cải thiện so với Dummy cho một bước xử lý riêng lẻ.
+
+Hướng mở rộng gồm kiểm tra nhiều seed hoặc cross-validation với tiền xử lý fit lại trong từng fold;
+so sánh giữ/gộp nhóm bản ghi giống nhau; thử capping và SMOTENC bằng các cặp đối chiếu;
+và chọn ngưỡng dự đoán theo mục tiêu Precision--Recall trên Validation.
+Các nội dung này là đề xuất, chưa phải kết quả đã thực hiện.
+
+\section{Nguồn kết quả và khả năng tái lập}
+Notebook nguồn là \path{ipynb/tabular/Adult_Census_Income_Modeling_Updated.ipynb}.
+Hình, CSV Test và báo cáo phân loại theo lớp lấy từ
+\path{pages/assets/Adult_Census_Income_Results/EDA_result/} và
+\path{pages/assets/Adult_Census_Income_Results/Model_result/}.
+Gói LaTeX chứa bản sao hình, CSV và báo cáo phân loại trong \path{figures/} và \path{evidence/};
+không đóng gói các mô hình đã lưu.
+
+Các bảng EDA được trích từ bảng HTML trong output notebook,
+giữ độ chính xác đã hiển thị. Bảng Test dùng CSV chưa làm tròn.
+Số đếm TN/FP/FN/TP được tính lại từ metric đầy đủ và support từng lớp,
+đồng thời đối chiếu với hình ma trận nhầm lẫn đã lưu.
+ROC-AUC được giữ từ CSV vì không thể tái dựng đường ROC chỉ từ một ma trận nhầm lẫn.
+\path{evidence/provenance.json} ghi SHA-256 notebook và nguồn từng tệp sao chép;
+\path{evidence/notebook_text_outputs.json} lưu mã và output văn bản phục vụ đối chiếu.
+
+Để chạy lại cần truy cập nguồn UCI và các thư viện trong notebook,
+giữ seed 42, chia 70/15/15 và thực hiện đúng thứ tự các bước xử lý.
+GPU có thể dùng cho MLP; output lưu sẵn ghi thiết bị CUDA nhưng không đủ cơ sở khẳng định loại GPU cụ thể.
+Không gán ngày thực nghiệm khi không có metadata xác nhận.
+Báo cáo được biên soạn tháng 12/2026, chưa xác minh mới quyền truy cập Colab công khai hoặc Run all.
+
+Thông tin đóng góp đã công bố: Nguyễn Phan Tuấn Duy (2310491) phụ trách chính Tabular và Text;
+Phạm Duy Anh (2310139) phụ trách chính Text và Image.
+Đây là báo cáo riêng Tabular của nhóm SlightSeek, không tự gán tỷ lệ đóng góp chưa được xác nhận.
+
+\begin{thebibliography}{9}
+\bibitem{adult} B. Becker và R. Kohavi. \textit{Adult}. UCI Machine Learning Repository, 1996.
+DOI: 10.24432/C5XW20. \url{https://archive.ics.uci.edu/dataset/2/adult}.
+\bibitem{smotenc} Imbalanced-learn. \textit{SMOTENC: Synthetic Minority Over-sampling Technique
+for Nominal and Continuous}. Tài liệu API.
+\url{https://imbalanced-learn.org/stable/references/generated/imblearn.over_sampling.SMOTENC.html}.
+\bibitem{xgb} XGBoost developers. \textit{XGBoost Parameters}. Tài liệu chính thức.
+\url{https://xgboost.readthedocs.io/en/stable/parameter.html}.
+\end{thebibliography}
+\end{document}

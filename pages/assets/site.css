@@ -235,6 +235,10 @@ td { color: var(--muted); }
 .resource-item h3 { font-size: .89rem; }
 .resource-item p { color: var(--muted); font-size: .76rem; margin-top: 3px; }
 .resource-pending { font-size: .72rem; color: var(--muted); flex-shrink: 0; background: var(--page); border: 1px solid var(--line); padding: 5px 10px; }
+.pdf-preview { min-inline-size: 0; margin-block-start: 20px; border-block-start: 1px solid var(--line); padding-block-start: 12px; }
+.pdf-preview summary { min-block-size: 44px; padding-block: 8px; color: var(--blue); font-weight: 600; cursor: pointer; }
+.pdf-preview object { display: block; inline-size: 100%; block-size: clamp(24rem, 75vh, 55rem); margin-block-start: 12px; border: 1px solid var(--line); background: var(--surface); }
+.pdf-preview object p { padding: 16px; }
 .pipeline-section { display: grid; gap: 16px; padding-block: 35px; border-bottom: 1px solid var(--line); }
 .pipeline-heading { display: flex; align-items: center; gap: 15px; }
 .pipeline-heading h2 { font-size: 1.6rem; }
@@ -644,7 +648,7 @@ td { color: var(--muted); }
   .header-inner { padding: 0 0 12px; }
   .brand small { color: var(--muted); }
   .brand-mark { inline-size: 34px; }
-  .main-nav, .report-toc, .navigation-toggle, .navigation-dialog, .hero-actions, .project-footer-nav { display: none; }
+  .main-nav, .report-toc, .navigation-toggle, .navigation-dialog, .hero-actions, .project-footer-nav, .pdf-preview { display: none; }
   .hero, .team-section, .project-layout { display: block; }
   .course-sheet, .team-panel, .project-sidebar { margin-top: 24px; }
   .project-card, .sidebar-block, .report-figure { break-inside: avoid; }

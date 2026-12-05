@@ -1,0 +1,118 @@
+{
+  "run_id": null,
+  "kind": "tabular",
+  "files": [
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/categorical_by_income_train.png",
+      "copy": "figures/categorical_by_income_train.png",
+      "sha256": "122a5dad218a892d80dded7f0ab8ded292687532954aae8e700ef5bf76e22f07"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/categorical_distributions_train.png",
+      "copy": "figures/categorical_distributions_train.png",
+      "sha256": "9cb97161a8b60724af764ec2caffed96635c7d6e6337139c53beddae7dad08ce"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/cramers_v_train.png",
+      "copy": "figures/cramers_v_train.png",
+      "sha256": "7dd2aee5cd3f44d96be8c93ea68ee1dee3f76ec6842a27c18aa3f96ad4866cf3"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/duplicates.png",
+      "copy": "figures/duplicates.png",
+      "sha256": "ce6e32d28cd1710e91eecf8f68809e4c2406d813f25f7772a989481b2c4a00cc"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/income_full.png",
+      "copy": "figures/income_full.png",
+      "sha256": "00980cf3ba31f0bffd28d59984f6107921bb8082a36ef5c996a0b319f9c10208"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/income_train.png",
+      "copy": "figures/income_train.png",
+      "sha256": "0c6562d222eebb5df8f11e174c98b4ed5fa9fedfc53466ca58727b59a68a4c4b"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/missing_values.png",
+      "copy": "figures/missing_values.png",
+      "sha256": "84c15445e252e9572e809256f0db4dde4d5c6ae6b4d606b51f86351f9a5f87e9"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/numeric_by_income_train.png",
+      "copy": "figures/numeric_by_income_train.png",
+      "sha256": "2169592e1f6d5ce1ed1f3ff48efbcaf073b63a63b69093e037986ffa4f2b4389"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/numeric_distributions_train.png",
+      "copy": "figures/numeric_distributions_train.png",
+      "sha256": "d4f34f116cd30add56b44e5669906da50e267c1adf60a3dbf3c84b97bd45104a"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/pearson_train.png",
+      "copy": "figures/pearson_train.png",
+      "sha256": "be41627983d3eaa7d863f2de72e14705c9fff47773c1286ecbea6c1209eba020"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/EDA_result/target_relevance_train.png",
+      "copy": "figures/target_relevance_train.png",
+      "sha256": "4c0434f3d054946bf7018a479e7065be82e72c2ad84ef9a1229a1399d1209dbb"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/mlp_training_curves.png",
+      "copy": "figures/mlp_training_curves.png",
+      "sha256": "968bcef48d2cc5e4b6ae0274cba96b7ba41ca386f8b5ef07b19d2f38f8c33f77"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_confusion_matrices.png",
+      "copy": "figures/test_confusion_matrices.png",
+      "sha256": "020ad287c777cc3e82a37b6fe1ec9e8aacc04ec327d905488119fe87b0d156de"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_metrics_comparison.png",
+      "copy": "figures/test_metrics_comparison.png",
+      "sha256": "f1c2a2e7250f45c954296e527bbba73f5c041ef90480a81f4e3917068ad43f67"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_roc.png",
+      "copy": "figures/test_roc.png",
+      "sha256": "2bc7a9d80d6172c772d0276d43229014cd50731b11182ea63850399bb6d6acea"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_metrics.csv",
+      "copy": "evidence/test_metrics.csv",
+      "sha256": "cf97cc97300a93bd2b220244e9257cb3a23f103de8948e57dfb907bc9cf9150d"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_report_dummy.txt",
+      "copy": "evidence/test_report_dummy.txt",
+      "sha256": "f92ce863ec8f3faf68f3c67525b8b48734439135f74423553da1335450c4676e"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_report_knn.txt",
+      "copy": "evidence/test_report_knn.txt",
+      "sha256": "7aec0d9bb06af5e1287d0e7b0b2d3e38aaee6866ffd53b7acc425da87977b0b0"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_report_mlp.txt",
+      "copy": "evidence/test_report_mlp.txt",
+      "sha256": "d227b4fd382d733b87ce0f3aeba3847eb402cc52a22f86d4718009e7ac800b6c"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_report_svm.txt",
+      "copy": "evidence/test_report_svm.txt",
+      "sha256": "be87b7ab71ab79ae9508ee1707c189263de897eaacca24423447baeb9da0cd2a"
+    },
+    {
+      "source": "pages/assets/Adult_Census_Income_Results/Model_result/test_report_xgboost.txt",
+      "copy": "evidence/test_report_xgboost.txt",
+      "sha256": "66ab4b0b91384f6c709c8e22dcaae629b35137bb86adebcd9285e1d0f7648e0b"
+    }
+  ],
+  "verification_scope": "Recorded outputs only; no new training or public Colab access test.",
+  "notebook": "ipynb/tabular/Adult_Census_Income_Modeling_Updated.ipynb",
+  "notebook_sha256": "1f06524affa2c0c5fa15d6dfa0fa6109ac51dbcec82d25f4de9c3db883190368",
+  "seed": 42,
+  "run_date": null,
+  "derived_counts": "Full-precision metrics plus class support; matched against exported matrix image.",
+  "notebook_table_precision": "As displayed in saved outputs; no extra precision invented."
+}

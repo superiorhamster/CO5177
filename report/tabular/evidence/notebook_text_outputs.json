@@ -1,0 +1,629 @@
+[
+  {
+    "cell_index": 0,
+    "cell_type": "markdown",
+    "source": "# Adult Census Income — Dự đoán thu nhập từ dữ liệu điều tra dân số\n\n## 1. Giới thiệu và nạp dữ liệu\n\nBài toán phân loại nhị phân dự đoán thu nhập hằng năm có vượt 50.000 USD (`>50K`) hay không dựa trên các đặc trưng nhân khẩu học, học vấn và nghề nghiệp trong bộ Adult của UCI. Nghiên cứu so sánh DummyClassifier, XGBoost, MLP, KNN và SVM. Các kết quả mô tả mẫu lịch sử và cần được kiểm chứng thêm khi áp dụng cho quần thể hoặc thời kỳ khác.\n\nChạy notebook từ kernel sạch trên Google Colab. GPU có thể tăng tốc MLP. Seed 42 giúp kiểm soát các nguồn ngẫu nhiên chính. Kết quả vẫn có thể thay đổi giữa các phiên bản thư viện, thiết bị và môi trường thực thi.",
+    "outputs": []
+  },
+  {
+    "cell_index": 1,
+    "cell_type": "code",
+    "source": "%pip install -q ucimlrepo==0.0.7 \"imbalanced-learn>=0.14.0,<0.15\" \"xgboost>=2.1,<4\"",
+    "outputs": []
+  },
+  {
+    "cell_index": 2,
+    "cell_type": "code",
+    "source": "import random\nfrom itertools import combinations\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport torch\nfrom IPython.display import Markdown, display\nfrom scipy.stats import chi2_contingency, pointbiserialr\nfrom sklearn.feature_selection import mutual_info_classif\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import OneHotEncoder, StandardScaler\nfrom ucimlrepo import fetch_ucirepo\n\nRANDOM_SEED = 42\nrandom.seed(RANDOM_SEED)\nnp.random.seed(RANDOM_SEED)\ntorch.manual_seed(RANDOM_SEED)\nif torch.cuda.is_available():\n    torch.cuda.manual_seed_all(RANDOM_SEED)\n\nmissing_marker_regex = r\"^\\s*\\?\\s*$\"\n\nadult = fetch_ucirepo(id=2)\ndf = pd.concat([adult.data.features, adult.data.targets], axis=1)\ndf = df.replace(missing_marker_regex, np.nan, regex=True)\ndf[\"income\"] = df[\"income\"].str.strip().str.rstrip(\".\")\n\nprint(f\"Bộ dữ liệu {adult.metadata.name} (UCI {adult.metadata.uci_id})\")\nprint(f\"Số quan sát: {len(df):,} | Số đặc trưng: {df.shape[1] - 1}\")\nprint(\"Các nhãn quan sát được:\", df[\"income\"].unique())\ndisplay(df[\"income\"].value_counts(dropna=False).rename(\"Số quan sát\"))\ndisplay(adult.variables)\ndisplay(df.head())",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Bộ dữ liệu Adult (UCI 2)\nSố quan sát: 48,842 | Số đặc trưng: 14\nCác nhãn quan sát được: ['<=50K' '>50K']\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "income\n<=50K    37155\n>50K     11687\nName: Số quan sát, dtype: int64",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "              name     role         type      demographic  \\\n0              age  Feature      Integer              Age   \n1        workclass  Feature  Categorical           Income   \n2           fnlwgt  Feature      Integer             None   \n3        education  Feature  Categorical  Education Level   \n4    education-num  Feature      Integer  Education Level   \n5   marital-status  Feature  Categorical            Other   \n6       occupation  Feature  Categorical            Other   \n7     relationship  Feature  Categorical            Other   \n8             race  Feature  Categorical             Race   \n9              sex  Feature       Binary              Sex   \n10    capital-gain  Feature      Integer             None   \n11    capital-loss  Feature      Integer             None   \n12  hours-per-week  Feature      Integer             None   \n13  native-country  Feature  Categorical            Other   \n14          income   Target       Binary           Income   \n\n                                          description units missing_values  \n0                                                 N/A  None             no  \n1   Private, Self-emp-not-inc, Self-emp-inc, Feder...  None            yes  \n2                                                None  None             no  \n3    Bachelors, Some-college, 11th, HS-grad, Prof-...  None             no  \n4                                                None  None             no  \n5   Married-civ-spouse, Divorced, Never-married, S...  None             no  \n6   Tech-support, Craft-repair, Other-service, Sal...  None            yes  \n7   Wife, Own-child, Husband, Not-in-family, Other...  None             no  \n8   White, Asian-Pac-Islander, Amer-Indian-Eskimo,...  None             no  \n9                                       Female, Male.  None             no  \n10                                               None  None             no  \n11                                               None  None             no  \n12                                               None  None             no  \n13  United-States, Cambodia, England, Puerto-Rico,...  None            yes  \n14                                       >50K, <=50K.  None             no  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 3,
+        "text": "   age         workclass  fnlwgt  education  education-num  \\\n0   39         State-gov   77516  Bachelors             13   \n1   50  Self-emp-not-inc   83311  Bachelors             13   \n2   38           Private  215646    HS-grad              9   \n3   53           Private  234721       11th              7   \n4   28           Private  338409  Bachelors             13   \n\n       marital-status         occupation   relationship   race     sex  \\\n0       Never-married       Adm-clerical  Not-in-family  White    Male   \n1  Married-civ-spouse    Exec-managerial        Husband  White    Male   \n2            Divorced  Handlers-cleaners  Not-in-family  White    Male   \n3  Married-civ-spouse  Handlers-cleaners        Husband  Black    Male   \n4  Married-civ-spouse     Prof-specialty           Wife  Black  Female   \n\n   capital-gain  capital-loss  hours-per-week native-country income  \n0          2174             0              40  United-States  <=50K  \n1             0             0              13  United-States  <=50K  \n2             0             0              40  United-States  <=50K  \n3             0             0              40  United-States  <=50K  \n4             0             0              40           Cuba  <=50K  ",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 3,
+    "cell_type": "markdown",
+    "source": "## 2. Khảo sát toàn cục và kiểm tra tính hợp lệ\n\n### 2.1. Phân phối nhãn thu nhập\n\nBiểu đồ tính tỷ lệ trên toàn bộ dữ liệu trước khi lọc. Chênh lệch giữa hai lớp là cơ sở để xem xét các chỉ số theo lớp ở bước đánh giá cuối.",
+    "outputs": []
+  },
+  {
+    "cell_index": 4,
+    "cell_type": "code",
+    "source": "EDA_DIR = Path(\"EDA_result\")\nEDA_DIR.mkdir(exist_ok=True)\neda_files = []\n\ndef save_figure(fig, path):\n    fig.tight_layout()\n    fig.savefig(path, dpi=160, bbox_inches=\"tight\")\n    display(fig)\n    plt.close(fig)\n\ndef save_eda(fig, filename):\n    path = EDA_DIR / filename\n    save_figure(fig, path)\n    eda_files.append(path)\n\ndef frequency_table(counts):\n    return pd.DataFrame({\"Số quan sát\": counts, \"Tỷ lệ (%)\": 100 * counts / counts.sum()})\n\ndef plot_income(table, title, filename):\n    fig, ax = plt.subplots(figsize=(7, 4))\n    bars = ax.bar(table.index.astype(str), table[\"Số quan sát\"], color=\"#307896\")\n    ax.bar_label(bars, labels=[\n        f\"{count:,} ({pct:.2f}%)\" for count, pct in table.itertuples(index=False, name=None)\n    ], padding=4)\n    ax.margins(y=0.20)\n    ax.set(title=title, xlabel=\"Nhãn thu nhập\", ylabel=\"Số quan sát\")\n    save_eda(fig, filename)\n\nfull_counts = df[\"income\"].astype(object).where(df[\"income\"].notna(), \"Thiếu\").value_counts()\nfull_income = frequency_table(full_counts)\ndisplay(full_income.round(2))\nplot_income(full_income, \"Phân phối thu nhập trước khi lọc\", \"income_full.png\")\ndisplay(Markdown(\n    f\"Trong dữ liệu nạp được, **{full_counts.index[0]}** là nhóm có nhiều quan sát nhất \"\n    f\"({full_income['Tỷ lệ (%)'].iloc[0]:.2f}%).\"\n))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "        Số quan sát  Tỷ lệ (%)\nincome                        \n<=50K         37155      76.07\n>50K          11687      23.93",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 700x400 with 1 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<IPython.core.display.Markdown object>",
+        "markdown": "Trong dữ liệu nạp được, **<=50K** là nhóm có nhiều quan sát nhất (76.07%)."
+      }
+    ]
+  },
+  {
+    "cell_index": 5,
+    "cell_type": "markdown",
+    "source": "### 2.2. Giá trị thiếu\n\nTỷ lệ thiếu theo cột và tỷ lệ hàng có ít nhất một giá trị thiếu mô tả hai khía cạnh khác nhau của độ đầy đủ dữ liệu. Các giá trị thiếu ở đầu vào được giữ để xử lý sau khi chia tập.",
+    "outputs": []
+  },
+  {
+    "cell_index": 6,
+    "cell_type": "code",
+    "source": "missing_counts = df.isna().sum().sort_values(ascending=False)\nmissing_rows = int(df.isna().any(axis=1).sum())\nmissing_rates = 100 * missing_counts / len(df)\ndisplay(pd.DataFrame({\"Số giá trị thiếu\": missing_counts, \"Tỷ lệ (%)\": missing_rates}).round(2))\nmissing_partitions = [(\"Toàn bộ bản ghi\", missing_rows)]\nmissing_partitions.extend(\n    (col, int(count)) for col, count in missing_counts.items() if count > 0\n)\nn_panels = len(missing_partitions)\nncols = min(2, n_panels)\nnrows = (n_panels + ncols - 1) // ncols\nfig, axes = plt.subplots(nrows, ncols, figsize=(4.6 * ncols, 3.5 * nrows), squeeze=False)\nfor ax, (title, count_missing) in zip(axes.flat, missing_partitions):\n    counts = [len(df) - count_missing, count_missing]\n    labels = (\"Đầy đủ dữ liệu\", \"Có ít nhất một giá trị thiếu\") if title == \"Toàn bộ bản ghi\" else (\n        \"Có giá trị\", \"Thiếu giá trị\",\n    )\n    wedges, _ = ax.pie(\n        counts, colors=[\"#307896\", \"#D88A36\"], startangle=90,\n        wedgeprops={\"edgecolor\": \"white\", \"linewidth\": 0.6},\n    )\n    ax.set_title(title, fontweight=\"bold\")\n    ax.legend(\n        wedges,\n        [f\"{label}: {count:,} ({100 * count / len(df):.2f}%)\" for label, count in zip(labels, counts)],\n        loc=\"upper center\", bbox_to_anchor=(0.5, 0.02), frameon=False,\n    )\nfor ax in list(axes.flat)[n_panels:]:\n    ax.set_visible(False)\nfig.suptitle(\"Tình trạng dữ liệu thiếu trước khi chia tập\", fontweight=\"bold\")\nsave_eda(fig, \"missing_values.png\")\ndisplay(Markdown(f\"Có **{missing_rows:,} hàng ({100 * missing_rows / len(df):.2f}%)** chứa giá trị thiếu.\"))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "                Số giá trị thiếu  Tỷ lệ (%)\noccupation                  2809       5.75\nworkclass                   2799       5.73\nnative-country               857       1.75\nfnlwgt                         0       0.00\neducation                      0       0.00\neducation-num                  0       0.00\nage                            0       0.00\nmarital-status                 0       0.00\nrelationship                   0       0.00\nsex                            0       0.00\nrace                           0       0.00\ncapital-gain                   0       0.00\ncapital-loss                   0       0.00\nhours-per-week                 0       0.00\nincome                         0       0.00",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 920x700 with 4 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<IPython.core.display.Markdown object>",
+        "markdown": "Có **3,620 hàng (7.41%)** chứa giá trị thiếu."
+      }
+    ]
+  },
+  {
+    "cell_index": 7,
+    "cell_type": "markdown",
+    "source": "### 2.3. Bản ghi trùng lặp\n\nThống kê tính trên toàn bộ cột, kể cả nhãn. Dữ liệu thiếu mã định danh cá nhân, còn `fnlwgt` là trọng số khảo sát. Hai hàng giống nhau có thể đại diện cho hai cá nhân khác nhau nên được giữ lại.",
+    "outputs": []
+  },
+  {
+    "cell_index": 8,
+    "cell_type": "code",
+    "source": "duplicate_count = int(df.duplicated().sum())\nduplicate_members = int(df.duplicated(keep=False).sum())\nduplicate_table = frequency_table(pd.Series({\n    \"Lần xuất hiện đầu tiên\": len(df) - duplicate_count,\n    \"Lần xuất hiện lặp\": duplicate_count,\n}))\ndisplay(duplicate_table.round(4))\nfig, ax = plt.subplots(figsize=(6.4, 4.4))\nwedges, _ = ax.pie(\n    duplicate_table[\"Số quan sát\"], colors=[\"#307896\", \"#D88A36\"], startangle=90,\n)\nlegend_labels = [\n    f\"{label}: {count:,} ({pct:.2f}%)\"\n    for label, count, pct in zip(\n        [\"Bản ghi xuất hiện lần đầu\", \"Bản ghi trùng lặp\"],\n        duplicate_table[\"Số quan sát\"], duplicate_table[\"Tỷ lệ (%)\"],\n    )\n]\nax.legend(\n    wedges, legend_labels, loc=\"upper center\", bbox_to_anchor=(0.5, 0.02), frameon=False,\n)\nfig.suptitle(\"Bản ghi trùng lặp xét trên toàn bộ cột\", fontweight=\"bold\")\nsave_eda(fig, \"duplicates.png\")\ndisplay(Markdown(f\"Có **{duplicate_members:,} hàng** thuộc các nhóm có bản ghi lặp, tính cả lần xuất hiện đầu tiên.\"))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "                        Số quan sát  Tỷ lệ (%)\nLần xuất hiện đầu tiên        48790    99.8935\nLần xuất hiện lặp                52     0.1065",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 640x440 with 1 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<IPython.core.display.Markdown object>",
+        "markdown": "Có **101 hàng** thuộc các nhóm có bản ghi lặp, tính cả lần xuất hiện đầu tiên."
+      }
+    ]
+  },
+  {
+    "cell_index": 9,
+    "cell_type": "markdown",
+    "source": "### 2.4. Kiểm tra giá trị âm\n\nMột hàng bị loại nếu có giá trị âm ở bất kỳ cột nào trong sáu cột được kiểm tra. Mỗi hàng vi phạm chỉ được tính một lần. Giá trị 0, giá trị lớn và giá trị thiếu được giữ bởi phép lọc này.",
+    "outputs": []
+  },
+  {
+    "cell_index": 10,
+    "cell_type": "code",
+    "source": "numeric_checks = [\"age\", \"fnlwgt\", \"education-num\", \"capital-gain\", \"capital-loss\", \"hours-per-week\"]\nnegative = df[numeric_checks].lt(0).fillna(False)\ndisplay(negative.sum().rename(\"Số giá trị âm\"))\ndf_valid = df.loc[~negative.any(axis=1)].copy()\nremoved_rows = len(df) - len(df_valid)\ndisplay(Markdown(\n    f\"Trước lọc có **{len(df):,} hàng**, sau lọc còn **{len(df_valid):,} hàng**. \"\n    f\"Số hàng bị loại là **{removed_rows:,} ({100 * removed_rows / len(df):.2f}%)**.\"\n))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "age               0\nfnlwgt            0\neducation-num     0\ncapital-gain      0\ncapital-loss      0\nhours-per-week    0\nName: Số giá trị âm, dtype: int64",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<IPython.core.display.Markdown object>",
+        "markdown": "Trước lọc có **48,842 hàng**, sau lọc còn **48,842 hàng**. Số hàng bị loại là **0 (0.00%)**."
+      }
+    ]
+  },
+  {
+    "cell_index": 11,
+    "cell_type": "markdown",
+    "source": "## 3. Chia Train, Validation và Test\n\nHai lần chia phân tầng giữ tỷ lệ nhãn gần với dữ liệu đầu vào theo tỷ lệ 70/15/15. Train dùng để fit tiền xử lý, chọn đặc trưng và huấn luyện. Validation phục vụ early stopping. Test dùng để đánh giá sau khi cấu hình đã cố định. Dữ liệu giữ bản ghi trùng và giá trị thiếu ở đầu vào. Việc chia theo hàng bảo đảm các chỉ mục tách biệt, còn mức độ độc lập theo cá nhân không thể xác lập vì thiếu mã định danh.",
+    "outputs": []
+  },
+  {
+    "cell_index": 12,
+    "cell_type": "code",
+    "source": "X = df_valid.drop(columns=\"income\")\ny = df_valid[\"income\"]\nif y.isna().any():\n    raise ValueError(\"Nhãn income bị thiếu sau bước lọc. Cần kiểm tra nguồn dữ liệu trước khi chia phân tầng.\")\n\nX_train_raw, X_temp, y_train_raw, y_temp = train_test_split(\n    X, y, test_size=0.30, stratify=y, random_state=RANDOM_SEED\n)\nX_val_raw, X_test_raw, y_val_raw, y_test_raw = train_test_split(\n    X_temp, y_temp, test_size=0.50, stratify=y_temp, random_state=RANDOM_SEED\n)\nraw_splits = {\"Train\": X_train_raw, \"Validation\": X_val_raw, \"Test\": X_test_raw}\nraw_targets = {\"Train\": y_train_raw, \"Validation\": y_val_raw, \"Test\": y_test_raw}\ndisplay(frequency_table(pd.Series({name: len(frame) for name, frame in raw_splits.items()})).round(2))\ndisplay(pd.DataFrame({\n    name: labels.value_counts(normalize=True) * 100 for name, labels in raw_targets.items()\n}).round(2).rename_axis(\"Phân phối nhãn (%)\"))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "            Số quan sát  Tỷ lệ (%)\nTrain             34189       70.0\nValidation         7326       15.0\nTest               7327       15.0",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "                    Train  Validation   Test\nPhân phối nhãn (%)                          \n<=50K               76.07       76.07  76.07\n>50K                23.93       23.93  23.93",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 13,
+    "cell_type": "markdown",
+    "source": "## 4. Khảo sát trên Train và lựa chọn đặc trưng\n\n### 4.1. Điền giá trị thiếu\n\nMedian hạn chế ảnh hưởng của giá trị cực trị đối với biến số. Mode điền một mức quan sát được cho biến phân loại, kể cả mã học vấn thứ bậc. Cách điền đơn trị có thể làm tăng tần suất ở các mức phổ biến. Hai imputer học trên Train và áp dụng cùng tham số cho Validation và Test. Cột thiếu toàn bộ trên Train sẽ được báo lỗi vì thiếu cơ sở ước lượng.",
+    "outputs": []
+  },
+  {
+    "cell_index": 14,
+    "cell_type": "code",
+    "source": "ordinal_feature = \"education-num\"\nraw_columns = X_train_raw.columns.tolist()\nimputation_num_cols = [\n    col for col in X_train_raw.select_dtypes(include=\"number\").columns if col != ordinal_feature\n]\nimputation_cat_cols = [col for col in raw_columns if col not in imputation_num_cols]\nempty_train_columns = X_train_raw.columns[X_train_raw.isna().all()].tolist()\nif empty_train_columns:\n    raise ValueError(f\"Các cột thiếu toàn bộ trên Train: {empty_train_columns}\")\n\nnumerical_imputer = SimpleImputer(strategy=\"median\").fit(X_train_raw[imputation_num_cols])\ncategorical_imputer = SimpleImputer(strategy=\"most_frequent\").fit(\n    X_train_raw[imputation_cat_cols].astype(object).where(X_train_raw[imputation_cat_cols].notna(), np.nan)\n)\n\ndef impute_features(frame):\n    numeric = pd.DataFrame(\n        numerical_imputer.transform(frame[imputation_num_cols]),\n        columns=imputation_num_cols, index=frame.index,\n    )\n    categorical = frame[imputation_cat_cols].astype(object).where(frame[imputation_cat_cols].notna(), np.nan)\n    categorical = pd.DataFrame(\n        categorical_imputer.transform(categorical), columns=imputation_cat_cols, index=frame.index,\n    )\n    categorical[ordinal_feature] = pd.to_numeric(categorical[ordinal_feature]).astype(\"int64\")\n    return pd.concat([numeric, categorical], axis=1).loc[:, raw_columns]\n\nimputed_splits = {name: impute_features(frame) for name, frame in raw_splits.items()}\ndisplay(pd.DataFrame([\n    {\"Tập\": name, \"Số ô thiếu trước điền\": frame.isna().sum().sum(),\n     \"Số ô thiếu sau điền\": imputed_splits[name].isna().sum().sum()}\n    for name, frame in raw_splits.items()\n]))\nfor name, frame in imputed_splits.items():\n    assert frame.index.equals(raw_targets[name].index) and frame.columns.tolist() == raw_columns\n    assert not frame.isna().any().any(), f\"Vẫn còn giá trị thiếu trong {name}.\"",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "          Tập  Số ô thiếu trước điền  Số ô thiếu sau điền\n0       Train                   4534                    0\n1  Validation                    919                    0\n2        Test                   1012                    0",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 15,
+    "cell_type": "markdown",
+    "source": "### 4.2. Mất cân bằng lớp\n\nTỷ lệ lớp đa số trên lớp thiểu số được tính từ nhãn Train. Accuracy đặt cùng trọng số cho từng quan sát nên có thể che khuất khả năng nhận diện lớp ít mẫu. Tại bước này, phân phối nhãn được dùng để mô tả dữ liệu.",
+    "outputs": []
+  },
+  {
+    "cell_index": 16,
+    "cell_type": "code",
+    "source": "train_counts = y_train_raw.value_counts()\nif len(train_counts) != 2:\n    raise ValueError(\"Train phải chứa hai lớp thu nhập.\")\ndisplay(frequency_table(train_counts).round(2))\nprint(f\"Tỷ lệ đa số/thiểu số trên Train: {train_counts.max() / train_counts.min():.3f}:1\")\nplot_income(frequency_table(train_counts), \"Phân phối thu nhập trên Train\", \"income_train.png\")",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "        Số quan sát  Tỷ lệ (%)\nincome                        \n<=50K         26008      76.07\n>50K           8181      23.93",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "Tỷ lệ đa số/thiểu số trên Train: 3.179:1\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<Figure size 700x400 with 1 Axes>",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 17,
+    "cell_type": "markdown",
+    "source": "### 4.3. Phân phối đơn biến\n\nHistogram, boxplot và thống kê mô tả cho thấy dạng phân phối sau khi điền khuyết. `education-num` được vẽ ở dạng số để quan sát các mã. Vì các mã biểu diễn các bậc học có thứ tự, biến này được xử lý như ordinal categorical ở các bước đo liên hệ và SMOTENC. Chênh lệch giữa hai mã không nhất thiết tương ứng với cùng mức chênh lệch về học vấn.",
+    "outputs": []
+  },
+  {
+    "cell_index": 18,
+    "cell_type": "code",
+    "source": "train_imputed = imputed_splits[\"Train\"]\nnumeric_plot_cols = train_imputed.select_dtypes(include=\"number\").columns.tolist()\nnumeric_stats = train_imputed[numeric_plot_cols].describe().T\nnumeric_stats[\"Độ lệch\"] = train_imputed[numeric_plot_cols].skew()\ndisplay(numeric_stats.round(2))\n\nfig, axes = plt.subplots(len(numeric_plot_cols), 2, figsize=(11, 2.5 * len(numeric_plot_cols)))\nfor (hist_ax, box_ax), col in zip(axes, numeric_plot_cols):\n    hist_ax.hist(train_imputed[col], bins=35, color=\"#307896\")\n    hist_ax.set(title=f\"Histogram của {col}\", ylabel=\"Số quan sát\")\n    box_ax.boxplot(train_imputed[col])\n    box_ax.set(title=f\"Boxplot của {col}\", xticks=[])\nsave_eda(fig, \"numeric_distributions_train.png\")\n\ncategory_counts = {col: train_imputed[col].value_counts() for col in imputation_cat_cols}\ndisplay(pd.DataFrame([\n    {\"Đặc trưng\": col, \"Số mức\": len(counts), \"Mức phổ biến nhất\": counts.index[0],\n     \"Tỷ lệ mức phổ biến nhất (%)\": 100 * counts.iloc[0] / len(train_imputed)}\n    for col, counts in category_counts.items()\n]).round(2))\n\neducation_counts = category_counts[ordinal_feature].sort_index()\nprint(f\"Số mức học vấn quan sát được: {len(education_counts)}\")\ndisplay(education_counts.rename(\"Số quan sát\"))\n\nfig, axes = plt.subplots((len(category_counts) + 1) // 2, 2,\n                         figsize=(12, 3.5 * ((len(category_counts) + 1) // 2)), squeeze=False)\nfor ax, (col, counts) in zip(axes.flat, category_counts.items()):\n    counts = education_counts if col == ordinal_feature else counts.head(12)\n    ax.barh(counts.index.astype(str), counts, color=\"#307896\")\n    ax.invert_yaxis()\n    ax.set(title=col, xlabel=\"Số quan sát\")\nfor ax in list(axes.flat)[len(category_counts):]:\n    ax.set_visible(False)\nsave_eda(fig, \"categorical_distributions_train.png\")",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "                  count       mean        std      min       25%       50%  \\\nage             34189.0      38.65      13.70     17.0      28.0      37.0   \nfnlwgt          34189.0  189940.53  105558.84  13769.0  117674.0  178478.0   \neducation-num   34189.0      10.07       2.58      1.0       9.0      10.0   \ncapital-gain    34189.0    1046.63    7237.15      0.0       0.0       0.0   \ncapital-loss    34189.0      87.14     402.24      0.0       0.0       0.0   \nhours-per-week  34189.0      40.46      12.38      1.0      40.0      40.0   \n\n                     75%        max  Độ lệch  \nage                 48.0       90.0     0.56  \nfnlwgt          238384.0  1490400.0     1.44  \neducation-num       12.0       16.0    -0.33  \ncapital-gain         0.0    99999.0    12.19  \ncapital-loss         0.0     4356.0     4.58  \nhours-per-week      45.0       99.0     0.23  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 1100x1500 with 12 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "        Đặc trưng  Số mức   Mức phổ biến nhất  Tỷ lệ mức phổ biến nhất (%)\n0       workclass       8             Private                        75.04\n1       education      16             HS-grad                        32.14\n2   education-num      16                   9                        32.14\n3  marital-status       7  Married-civ-spouse                        45.98\n4      occupation      14     Exec-managerial                        18.36\n5    relationship       6             Husband                        40.45\n6            race       5               White                        85.52\n7             sex       2                Male                        67.02\n8  native-country      41       United-States                        91.38",
+        "markdown": ""
+      },
+      {
+        "output_index": 3,
+        "text": "Số mức học vấn quan sát được: 16\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 4,
+        "text": "education-num\n1        56\n2       191\n3       383\n4       656\n5       531\n6       961\n7      1272\n8       474\n9     10989\n10     7651\n11     1446\n12     1148\n13     5563\n14     1882\n15      571\n16      415\nName: Số quan sát, dtype: int64",
+        "markdown": ""
+      },
+      {
+        "output_index": 5,
+        "text": "<Figure size 1200x1750 with 10 Axes>",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 19,
+    "cell_type": "markdown",
+    "source": "Các biểu đồ danh mục hiển thị tối đa 12 mức phổ biến để dễ đọc. Biểu đồ `education-num` hiển thị đầy đủ các mức quan sát được theo thứ tự tăng dần.",
+    "outputs": []
+  },
+  {
+    "cell_index": 20,
+    "cell_type": "markdown",
+    "source": "### 4.4. Giới hạn giá trị cực trị bằng 3 × IQR\n\nVới biến số thực sự, lấy $Q_1$ và $Q_3$ trên Train. Nếu $\\mathrm{IQR}=Q_3-Q_1>0$, giới hạn giá trị vào đoạn $[Q_1-3\\mathrm{IQR}, Q_3+3\\mathrm{IQR}]$ trên cả ba tập. Khi IQR bằng 0, bỏ qua cột vì hai biên trùng nhau. Clipping là heuristic có thể thay đổi các giá trị cực trị hợp lệ. Số hàng và nhãn được bảo toàn.",
+    "outputs": []
+  },
+  {
+    "cell_index": 21,
+    "cell_type": "code",
+    "source": "capping_bounds = {}\nfence_rows = []\nfor col in imputation_num_cols:\n    q1, q3 = train_imputed[col].quantile([0.25, 0.75])\n    iqr = q3 - q1\n    if iqr > 0:\n        capping_bounds[col] = [float(q1 - 3 * iqr), float(q3 + 3 * iqr)]\n    lower, upper = capping_bounds.get(col, (None, None))\n    fence_rows.append({\n        \"Đặc trưng\": col, \"Q1\": q1, \"Q3\": q3, \"IQR\": iqr,\n        \"Biên dưới\": lower, \"Biên trên\": upper,\n        \"Quyết định\": \"Áp dụng clipping\" if col in capping_bounds else \"Bỏ qua vì IQR = 0\",\n    })\n\ndef cap_features(frame):\n    capped = frame.copy()\n    for col, (lower, upper) in capping_bounds.items():\n        capped[col] = frame[col].clip(lower, upper)\n    return capped\n\ncapped_splits = {name: cap_features(frame) for name, frame in imputed_splits.items()}\ndisplay(pd.DataFrame(fence_rows))\ncapping_log = []\nfor name, before in imputed_splits.items():\n    after = capped_splits[name]\n    for col in imputation_num_cols:\n        changed = before[col].ne(after[col])\n        capping_log.append({\n            \"Tập\": name, \"Đặc trưng\": col, \"Số giá trị bị giới hạn\": int(changed.sum()),\n            \"Tỷ lệ (%)\": 100 * changed.mean(),\n            \"Min trước\": before[col].min(), \"Max trước\": before[col].max(),\n            \"Min sau\": after[col].min(), \"Max sau\": after[col].max(),\n        })\ndisplay(pd.DataFrame(capping_log).round(2))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "        Đặc trưng        Q1        Q3       IQR  Biên dưới  Biên trên  \\\n0             age      28.0      48.0      20.0      -32.0      108.0   \n1          fnlwgt  117674.0  238384.0  120710.0  -244456.0   600514.0   \n2    capital-gain       0.0       0.0       0.0        NaN        NaN   \n3    capital-loss       0.0       0.0       0.0        NaN        NaN   \n4  hours-per-week      40.0      45.0       5.0       25.0       60.0   \n\n          Quyết định  \n0   Áp dụng clipping  \n1   Áp dụng clipping  \n2  Bỏ qua vì IQR = 0  \n3  Bỏ qua vì IQR = 0  \n4   Áp dụng clipping  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "           Tập       Đặc trưng  Số giá trị bị giới hạn  Tỷ lệ (%)  Min trước  \\\n0        Train             age                       0       0.00       17.0   \n1        Train          fnlwgt                     149       0.44    13769.0   \n2        Train    capital-gain                       0       0.00        0.0   \n3        Train    capital-loss                       0       0.00        0.0   \n4        Train  hours-per-week                    4606      13.47        1.0   \n5   Validation             age                       0       0.00       17.0   \n6   Validation          fnlwgt                      34       0.46    13492.0   \n7   Validation    capital-gain                       0       0.00        0.0   \n8   Validation    capital-loss                       0       0.00        0.0   \n9   Validation  hours-per-week                     996      13.60        1.0   \n10        Test             age                       0       0.00       17.0   \n11        Test          fnlwgt                      34       0.46    12285.0   \n12        Test    capital-gain                       0       0.00        0.0   \n13        Test    capital-loss                       0       0.00        0.0   \n14        Test  hours-per-week                    1029      14.04        1.0   \n\n    Max trước  Min sau   Max sau  \n0        90.0     17.0      90.0  \n1   1490400.0  13769.0  600514.0  \n2     99999.0      0.0   99999.0  \n3      4356.0      0.0    4356.0  \n4        99.0     25.0      60.0  \n5        90.0     17.0      90.0  \n6   1125613.0  13492.0  600514.0  \n7     99999.0      0.0   99999.0  \n8      3770.0      0.0    3770.0  \n9        99.0     25.0      60.0  \n10       90.0     17.0      90.0  \n11  1366120.0  12285.0  600514.0  \n12    99999.0      0.0   99999.0  \n13     3770.0      0.0    3770.0  \n14       99.0     25.0      60.0  ",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 22,
+    "cell_type": "markdown",
+    "source": "### 4.5. Mối liên hệ giữa các đặc trưng\n\nPearson đo tương quan tuyến tính giữa hai biến số. Cramér’s V dùng bảng chéo để đo mức độ liên hệ giữa hai biến phân loại, kể cả mã học vấn. Hệ số lớn gợi ý khả năng dư thừa thông tin. Kết quả không xác lập quan hệ nhân quả hay chứng minh hai biến có thể thay thế hoàn toàn cho nhau.\n\nNgưỡng sàng lọc là $|r|\\ge0{,}70$ hoặc $V\\ge0{,}70$. Ưu tiên giữ `education-num` nếu có trong cặp. Với các cặp còn lại, ưu tiên đặc trưng mô tả trực tiếp cá nhân hơn trọng số khảo sát, rồi xét khả năng bảo toàn thông tin, số mức phân loại và thứ tự cột ban đầu. Quyết định giữ một đầu mút được khóa khi đầu mút kia bị loại để xử lý các cặp chồng lấn.",
+    "outputs": []
+  },
+  {
+    "cell_index": 23,
+    "cell_type": "code",
+    "source": "def cramers_v(left, right):\n    observed = pd.crosstab(left, right)\n    rows, cols = observed.shape\n    if min(rows, cols) < 2:\n        return np.nan\n    chi2 = chi2_contingency(observed, correction=False).statistic\n    return min(1.0, float(np.sqrt(chi2 / (observed.to_numpy().sum() * (min(rows, cols) - 1)))))\n\ndef plot_associations(matrix, title, filename, signed=False):\n    fig, ax = plt.subplots(figsize=(8, 6))\n    image = ax.imshow(matrix, vmin=-1 if signed else 0, vmax=1,\n                      cmap=\"coolwarm\" if signed else \"Blues\")\n    ax.set_xticks(range(len(matrix)), matrix.columns, rotation=45, ha=\"right\")\n    ax.set_yticks(range(len(matrix)), matrix.index)\n    for i, j in np.ndindex(matrix.shape):\n        score = matrix.iat[i, j]\n        ax.text(j, i, f\"{score:.2f}\" if np.isfinite(score) else \"—\", ha=\"center\", va=\"center\",\n                color=\"white\" if (signed and abs(score) > 0.72) or (not signed and score > 0.65) else \"black\")\n    ax.set_title(title)\n    fig.colorbar(image, ax=ax)\n    save_eda(fig, filename)\n\ntrain_capped = capped_splits[\"Train\"]\npearson_matrix = train_capped[imputation_num_cols].corr()\ncramer_matrix = pd.DataFrame(np.nan, index=imputation_cat_cols, columns=imputation_cat_cols)\nfor left, right in combinations(imputation_cat_cols, 2):\n    cramer_matrix.loc[left, right] = cramer_matrix.loc[right, left] = cramers_v(\n        train_capped[left], train_capped[right]\n    )\nfor col in imputation_cat_cols:\n    if train_capped[col].nunique() > 1:\n        cramer_matrix.loc[col, col] = 1.0\n\nplot_associations(pearson_matrix, \"Tương quan Pearson giữa các biến số\", \"pearson_train.png\", signed=True)\nplot_associations(cramer_matrix, \"Liên hệ Cramér’s V giữa các biến phân loại\", \"cramers_v_train.png\")\n\nassociation_pairs = []\nfor metric, matrix in [(\"Pearson\", pearson_matrix), (\"Cramér’s V\", cramer_matrix)]:\n    for left, right in combinations(matrix.columns, 2):\n        score = matrix.loc[left, right]\n        if abs(score) >= 0.70:\n            association_pairs.append((left, right, metric, score))\n\ndef category_information(retained, other):\n    # Tỷ lệ entropy của biến kia được bảo toàn khi biết biến được giữ.\n    joint = pd.crosstab(train_capped[retained], train_capped[other], normalize=True).to_numpy()\n    marginal = joint.sum(axis=0)\n    positive = joint > 0\n    independent = joint.sum(axis=1, keepdims=True) * marginal\n    mi = (joint[positive] * np.log(joint[positive] / independent[positive])).sum()\n    entropy = -(marginal * np.log(marginal)).sum()\n    return float(mi / entropy)\n\ndef preferred_feature(left, right, metric):\n    if ordinal_feature in (left, right):\n        return ordinal_feature, \"Ưu tiên mã học vấn thứ bậc.\"\n    if \"fnlwgt\" in (left, right):\n        retained = right if left == \"fnlwgt\" else left\n        return retained, \"Ưu tiên đặc trưng cá nhân có diễn giải trực tiếp hơn trọng số khảo sát.\"\n    if metric == \"Cramér’s V\":\n        left_info = category_information(left, right)\n        right_info = category_information(right, left)\n        if not np.isclose(left_info, right_info):\n            retained = left if left_info > right_info else right\n            return retained, f\"Tỷ lệ thông tin bảo toàn cao hơn ({left_info:.3f} và {right_info:.3f} theo thứ tự cặp).\"\n        left_levels, right_levels = train_capped[[left, right]].nunique()\n        if left_levels != right_levels:\n            return (left if left_levels < right_levels else right), \"Số mức ít hơn khi khả năng bảo toàn thông tin tương đương.\"\n    return min((left, right), key=raw_columns.index), \"Ưu tiên thứ tự cột khi các tiêu chí trước không phân biệt.\"\n\nredundant_features = []\nprotected_features = set()\nassociation_decisions = []\nfor left, right, metric, score in sorted(\n    association_pairs, key=lambda pair: (ordinal_feature not in pair[:2], -abs(pair[3]))\n):\n    kept, reason = preferred_feature(left, right, metric)\n    removed = right if kept == left else left\n    if left in redundant_features or right in redundant_features:\n        kept = right if left in redundant_features else left\n        removed = left if left in redundant_features else right\n        protected_features.add(kept)\n        reason = \"Đầu mút kia đã bị loại ở cặp trước. Khóa đầu mút còn lại.\"\n    elif left in protected_features and right in protected_features:\n        kept, removed = f\"{left}, {right}\", \"—\"\n        reason = \"Hai đầu mút đã được khóa để bảo toàn các quyết định trước.\"\n    else:\n        if removed in protected_features:\n            kept, removed = removed, kept\n            reason = \"Giữ đặc trưng đã được khóa ở cặp trước.\"\n        redundant_features.append(removed)\n        for neighbor_a, neighbor_b, _, _ in association_pairs:\n            if removed == neighbor_a:\n                protected_features.add(neighbor_b)\n            if removed == neighbor_b:\n                protected_features.add(neighbor_a)\n    association_decisions.append([left, right, metric, score, kept, removed, reason])\n\nassert not any(left in redundant_features and right in redundant_features\n               for left, right, _, _ in association_pairs)\n\ndisplay(pd.DataFrame(association_decisions, columns=[\n    \"Đặc trưng A\", \"Đặc trưng B\", \"Hệ số\", \"Giá trị\", \"Giữ\", \"Loại\", \"Lý do\",\n]).round(4))\nprint(\"Đặc trưng bị loại vì liên hệ mạnh:\", redundant_features or \"Không có\")\nassociation_splits = {\n    name: frame.drop(columns=redundant_features) for name, frame in capped_splits.items()\n}",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "<Figure size 800x600 with 2 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 800x600 with 2 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "  Đặc trưng A    Đặc trưng B       Hệ số  Giá trị            Giữ       Loại  \\\n0   education  education-num  Cramér’s V      1.0  education-num  education   \n\n                         Lý do  \n0  Ưu tiên mã học vấn thứ bậc.  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 3,
+        "text": "Đặc trưng bị loại vì liên hệ mạnh: ['education']\n",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 24,
+    "cell_type": "markdown",
+    "source": "### 4.6. Mức độ liên quan với nhãn thu nhập\n\nPoint-biserial đo tương quan giữa biến số và nhãn nhị phân. Cramér’s V đo mức độ liên hệ giữa biến phân loại và nhãn. Mutual Information (MI) ước lượng phụ thuộc thống kê, có thể phản ánh cả quan hệ tuyến tính và phi tuyến. Mã danh mục dùng cho MI chỉ nhận diện từng mức, với mặt nạ rời rạc đặt theo kiểu biến.\n\nChỉ loại biến khi MI **chính xác bằng 0 trước khi làm tròn** đồng thời $|r_{pb}|<0{,}05$ hoặc $V<0{,}05$ theo nhóm tương ứng. Giá trị MI ước lượng bằng 0 chưa đủ để xác lập độc lập thống kê. Quy tắc đơn biến có thể bỏ sót tương tác và không đo tầm quan trọng của biến trong một mô hình đã huấn luyện.",
+    "outputs": []
+  },
+  {
+    "cell_index": 25,
+    "cell_type": "code",
+    "source": "target_mapping = {\"<=50K\": 0, \">50K\": 1}\n\ndef encode_target(labels):\n    invalid = labels[~labels.isin(target_mapping)]\n    if not invalid.empty:\n        raise ValueError(f\"Nhãn income ngoài miền cho phép: {invalid.unique().tolist()}\")\n    return labels.map(target_mapping).astype(\"int64\")\n\ny_train_binary = encode_target(y_train_raw)\ntrain_association = association_splits[\"Train\"]\nrelevance_num = [col for col in train_association if col in imputation_num_cols]\ndiscrete_mask = np.array([col not in relevance_num for col in train_association], dtype=bool)\nmi_input = pd.DataFrame({\n    col: pd.factorize(train_association[col], sort=True)[0] if discrete else train_association[col]\n    for col, discrete in zip(train_association, discrete_mask)\n}, index=train_association.index)\nmi_scores = mutual_info_classif(\n    mi_input, y_train_binary, discrete_features=discrete_mask, random_state=RANDOM_SEED\n)\nrelevance_rows = []\nweak_features = []\nfor col, mi, discrete in zip(train_association, mi_scores, discrete_mask):\n    if discrete:\n        metric = \"Cramér’s V\"\n        score = cramers_v(train_association[col], y_train_binary)\n    else:\n        metric = \"Point-biserial\"\n        score = pointbiserialr(y_train_binary, train_association[col]).statistic if train_association[col].nunique() > 1 else np.nan\n    drop = mi == 0 and abs(score) < 0.05\n    if drop:\n        weak_features.append(col)\n    reason = \"MI = 0 và hệ số dưới ngưỡng\" if drop else \"Điều kiện loại chưa đồng thời thỏa mãn\"\n    if not np.isfinite(score):\n        reason = \"Hệ số không xác định do đặc trưng hằng\"\n    relevance_rows.append([col, metric, score, mi, \"Loại\" if drop else \"Giữ\", reason])\n\nrelevance = pd.DataFrame(relevance_rows, columns=[\"Đặc trưng\", \"Hệ số\", \"Giá trị\", \"MI\", \"Quyết định\", \"Lý do\"])\nfor metric, table in relevance.groupby(\"Hệ số\", sort=False):\n    display(table.sort_values(\"MI\", ascending=False).round(5))\nfig, axes = plt.subplots(1, 3, figsize=(15, 5))\nfor ax, (metric, table) in zip(axes, relevance.groupby(\"Hệ số\", sort=False)):\n    ax.barh(table[\"Đặc trưng\"], table[\"Giá trị\"], color=\"#307896\")\n    ax.set(xlabel=\"Hệ số\", title=metric)\nmi_sorted = relevance.sort_values(\"MI\")\naxes[2].barh(mi_sorted[\"Đặc trưng\"], mi_sorted[\"MI\"], color=\"#307896\")\naxes[2].set(xlabel=\"MI ước lượng (nat)\", title=\"Mutual Information\")\nsave_eda(fig, \"target_relevance_train.png\")\n\nselected_splits = {\n    name: frame.drop(columns=weak_features) for name, frame in association_splits.items()\n}\nfeatures_to_drop = [col for col in raw_columns if col in redundant_features or col in weak_features]\nprint(\"Đặc trưng bị loại theo mức độ liên quan với nhãn:\", weak_features or \"Không có\")\nprint(\"Đặc trưng giữ lại:\", selected_splits[\"Train\"].columns.tolist())",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "         Đặc trưng           Hệ số  Giá trị       MI Quyết định  \\\n9     capital-gain  Point-biserial  0.22209  0.08506        Giữ   \n0              age  Point-biserial  0.22803  0.06973        Giữ   \n11  hours-per-week  Point-biserial  0.26277  0.04479        Giữ   \n10    capital-loss  Point-biserial  0.14734  0.03607        Giữ   \n2           fnlwgt  Point-biserial -0.00565  0.02835        Giữ   \n\n                                     Lý do  \n9   Điều kiện loại chưa đồng thời thỏa mãn  \n0   Điều kiện loại chưa đồng thời thỏa mãn  \n11  Điều kiện loại chưa đồng thời thỏa mãn  \n10  Điều kiện loại chưa đồng thời thỏa mãn  \n2   Điều kiện loại chưa đồng thời thỏa mãn  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "         Đặc trưng       Hệ số  Giá trị       MI Quyết định  \\\n6     relationship  Cramér’s V  0.45321  0.11393        Giữ   \n4   marital-status  Cramér’s V  0.44661  0.10808        Giữ   \n3    education-num  Cramér’s V  0.36729  0.06442        Giữ   \n5       occupation  Cramér’s V  0.30286  0.05002        Giữ   \n8              sex  Cramér’s V  0.21479  0.02550        Giữ   \n1        workclass  Cramér’s V  0.16568  0.01215        Giữ   \n12  native-country  Cramér’s V  0.09754  0.00576        Giữ   \n7             race  Cramér’s V  0.09965  0.00565        Giữ   \n\n                                     Lý do  \n6   Điều kiện loại chưa đồng thời thỏa mãn  \n4   Điều kiện loại chưa đồng thời thỏa mãn  \n3   Điều kiện loại chưa đồng thời thỏa mãn  \n5   Điều kiện loại chưa đồng thời thỏa mãn  \n8   Điều kiện loại chưa đồng thời thỏa mãn  \n1   Điều kiện loại chưa đồng thời thỏa mãn  \n12  Điều kiện loại chưa đồng thời thỏa mãn  \n7   Điều kiện loại chưa đồng thời thỏa mãn  ",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<Figure size 1500x500 with 3 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 3,
+        "text": "Đặc trưng bị loại theo mức độ liên quan với nhãn: Không có\nĐặc trưng giữ lại: ['age', 'workclass', 'fnlwgt', 'education-num', 'marital-status', 'occupation', 'relationship', 'race', 'sex', 'capital-gain', 'capital-loss', 'hours-per-week', 'native-country']\n",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 26,
+    "cell_type": "code",
+    "source": "train_selected = selected_splits[\"Train\"]\nbox_columns = [col for col in (\"age\", \"hours-per-week\", \"capital-gain\") if col in train_selected]\nif box_columns:\n    fig, axes = plt.subplots(1, len(box_columns), figsize=(3.8 * len(box_columns), 4), squeeze=False)\n    for ax, col in zip(axes.flat, box_columns):\n        ax.boxplot([train_selected.loc[y_train_binary.eq(label), col] for label in (0, 1)])\n        ax.set_xticks([1, 2], [\"<=50K\", \">50K\"])\n        ax.set(title=col, xlabel=\"Nhãn thu nhập\")\n    fig.suptitle(\"Phân phối đặc trưng số theo nhóm thu nhập trên Train\")\n    save_eda(fig, \"numeric_by_income_train.png\")\n\nrate_columns = [col for col in (\"relationship\", \"marital-status\", \"occupation\", \"sex\", ordinal_feature)\n                if col in train_selected]\nif rate_columns:\n    fig, axes = plt.subplots((len(rate_columns) + 1) // 2, 2, figsize=(12, 3.3 * ((len(rate_columns) + 1) // 2)),\n                             squeeze=False)\n    for ax, col in zip(axes.flat, rate_columns):\n        rates = y_train_binary.groupby(train_selected[col]).agg([\"size\", \"mean\"])\n        rates = rates.loc[rates[\"size\"] >= 50]\n        rates = rates.sort_index() if col == ordinal_feature else rates.sort_values(\"mean\")\n        ax.barh(rates.index.astype(str), 100 * rates[\"mean\"], color=\"#307896\")\n        ax.invert_yaxis()\n        ax.set(title=col, xlabel=\"Tỷ lệ quan sát >50K (%)\")\n    for ax in list(axes.flat)[len(rate_columns):]:\n        ax.set_visible(False)\n    fig.suptitle(\"Tỷ lệ nhãn >50K theo nhóm trên Train (tối thiểu 50 quan sát mỗi mức)\")\n    save_eda(fig, \"categorical_by_income_train.png\")",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "<Figure size 1140x400 with 3 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 1200x990 with 6 Axes>",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 27,
+    "cell_type": "markdown",
+    "source": "Các tỷ lệ theo nhóm là tỷ lệ quan sát trên Train, chịu ảnh hưởng của thành phần mẫu và các biến đồng thời. Ngưỡng 50 quan sát chỉ giới hạn mức hiển thị trong biểu đồ, không tham gia lựa chọn đặc trưng.",
+    "outputs": []
+  },
+  {
+    "cell_index": 28,
+    "cell_type": "markdown",
+    "source": "## 5. Chuẩn bị đầu vào mô hình\n\n### 5.1–5.2. Nhóm đặc trưng và mã hóa nhãn\n\nCác cột còn lại được phân thành biến số, biến danh mục nominal và biến thứ bậc `education-num` nếu được giữ. Nhãn `<=50K` ánh xạ thành 0 và `>50K` thành 1 sau khi kiểm tra miền giá trị.",
+    "outputs": []
+  },
+  {
+    "cell_index": 29,
+    "cell_type": "code",
+    "source": "X_train_selected = selected_splits[\"Train\"]\nX_val_selected = selected_splits[\"Validation\"]\nX_test_selected = selected_splits[\"Test\"]\nselected_columns = X_train_selected.columns.tolist()\nnum_cols = [col for col in selected_columns if col in imputation_num_cols]\nordinal_cols = [col for col in selected_columns if col == ordinal_feature]\ncat_cols = [col for col in selected_columns if col not in num_cols + ordinal_cols]\ny_train = y_train_binary\ny_val = encode_target(y_val_raw)\ny_test = encode_target(y_test_raw)\n\nprint(\"Biến số:\", num_cols)\nprint(\"Biến nominal:\", cat_cols)\nprint(\"Biến thứ bậc:\", ordinal_cols)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Biến số: ['age', 'fnlwgt', 'capital-gain', 'capital-loss', 'hours-per-week']\nBiến nominal: ['workclass', 'marital-status', 'occupation', 'relationship', 'race', 'sex', 'native-country']\nBiến thứ bậc: ['education-num']\n",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 30,
+    "cell_type": "markdown",
+    "source": "### 5.3. Fit encoder và scaler trên Train gốc\n\nOne-Hot mã hóa các biến nominal bằng 0/1. Mức chưa gặp trên Train được biểu diễn bằng toàn số 0 trong nhóm cột tương ứng. Hai scaler riêng học từ Train gốc sau Section 4. Việc chuẩn hóa mã học vấn vẫn giữ thứ tự, đồng thời đưa vào giả định khoảng cách giữa các mã liên tiếp là bằng nhau đối với mô hình dùng dữ liệu scaled.",
+    "outputs": []
+  },
+  {
+    "cell_index": 31,
+    "cell_type": "code",
+    "source": "onehot_encoder = OneHotEncoder(handle_unknown=\"ignore\", sparse_output=False).fit(\n    X_train_selected[cat_cols]\n) if cat_cols else None\nnumerical_scaler = StandardScaler().fit(X_train_selected[num_cols]) if num_cols else None\nordinal_scaler = StandardScaler().fit(X_train_selected[ordinal_cols]) if ordinal_cols else None\nonehot_columns = onehot_encoder.get_feature_names_out(cat_cols).tolist() if onehot_encoder else []\nfinal_feature_names = num_cols + ordinal_cols + onehot_columns\n\ndef encode_features(frame):\n    features = frame[num_cols + ordinal_cols].copy()\n    if onehot_encoder is not None:\n        onehot = pd.DataFrame(\n            onehot_encoder.transform(frame[cat_cols]), columns=onehot_columns, index=frame.index\n        )\n        features = pd.concat([features, onehot], axis=1)\n    return features\n\ndef scale_features(frame, scaler, columns):\n    scaled = frame.copy()\n    if scaler is not None:\n        scaled[columns] = scaler.transform(frame[columns])\n    return scaled\n\ndef encode_scaled(frame):\n    encoded = encode_features(frame)\n    encoded = scale_features(encoded, numerical_scaler, num_cols)\n    return scale_features(encoded, ordinal_scaler, ordinal_cols)",
+    "outputs": []
+  },
+  {
+    "cell_index": 32,
+    "cell_type": "markdown",
+    "source": "### 5.4. Ba nhánh Train\n\n- **Encoded** dùng cho Dummy và XGBoost. Biến số giữ đơn vị sau clipping và mã học vấn giữ giá trị gốc.\n- **Scaled** dùng cho MLP và SVM. Biến số và mã học vấn được chuẩn hóa, còn One-Hot giữ 0/1.\n- **SMOTENC Scaled** dùng cho KNN. SMOTENC tìm láng giềng trên biến số đã chuẩn hóa và xử lý nominal cùng mã học vấn như biến phân loại. Sau resampling, áp dụng One-Hot và scaler học vấn đã fit trên Train gốc. Biến số đã ở thang chuẩn hóa được đưa thẳng vào đầu ra.\n\nMẫu tổng hợp có thể tạo tổ hợp mức chưa quan sát đồng thời trong dữ liệu thật. Phân phối sau SMOTENC phục vụ huấn luyện KNN và không dùng để ước lượng tỷ lệ thu nhập.",
+    "outputs": []
+  },
+  {
+    "cell_index": 33,
+    "cell_type": "code",
+    "source": "from imblearn.over_sampling import SMOTENC\n\nX_train_encoded = encode_features(X_train_selected)\nX_train_scaled = encode_scaled(X_train_selected)\nsmotenc_mask = np.array([col in cat_cols + ordinal_cols for col in selected_columns], dtype=bool)\nsmotenc_neighbors = 5\ncounts_before = y_train.value_counts().sort_index()\nif not smotenc_mask.any() or smotenc_mask.all():\n    raise ValueError(\"SMOTENC yêu cầu ít nhất một cột số và một cột phân loại.\")\nif set(counts_before.index) != {0, 1} or (\n    counts_before.nunique() > 1 and counts_before.min() <= smotenc_neighbors\n):\n    raise ValueError(\"SMOTENC cần đủ hai lớp và lớp được lấy mẫu phải có ít nhất k_neighbors + 1 quan sát.\")\n\nX_train_for_smotenc = scale_features(X_train_selected, numerical_scaler, num_cols)\n# Danh sách bool giữ đúng mặt nạ và tương thích với phép kiểm tra chế độ auto của SMOTENC.\nsmotenc = SMOTENC(\n    categorical_features=smotenc_mask.tolist(), random_state=RANDOM_SEED, k_neighbors=smotenc_neighbors,\n)\nX_train_mixed_resampled, y_resampled = smotenc.fit_resample(X_train_for_smotenc, y_train)\nnp.testing.assert_array_equal(smotenc.categorical_features_, np.flatnonzero(smotenc_mask))\ny_train_smotenc = pd.Series(\n    np.asarray(y_resampled), index=X_train_mixed_resampled.index, name=y_train.name, dtype=\"int64\"\n)\n\nfor col in cat_cols + ordinal_cols:\n    assert X_train_mixed_resampled[col].isin(X_train_selected[col].unique()).all(), col\nX_train_smotenc_scaled = scale_features(\n    encode_features(X_train_mixed_resampled), ordinal_scaler, ordinal_cols\n)\ncounts_after = y_train_smotenc.value_counts().sort_index()\ndisplay(pd.concat(\n    {\"Train gốc\": frequency_table(counts_before), \"Sau SMOTENC\": frequency_table(counts_after)}, axis=1\n).round(2).rename_axis(\"Nhãn\"))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "       Train gốc           Sau SMOTENC          \n     Số quan sát Tỷ lệ (%) Số quan sát Tỷ lệ (%)\nNhãn                                            \n0          26008     76.07       26008      50.0\n1           8181     23.93       26008      50.0",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 34,
+    "cell_type": "markdown",
+    "source": "### 5.5–5.6. Biến đổi Validation/Test và kiểm tra toàn vẹn\n\nValidation và Test giữ số hàng và phân phối nhãn sau chia tập. Mỗi tập có bản Encoded và Scaled, được tạo bằng các đối tượng đã fit trên Train. Các phép kiểm tra đối chiếu schema, thứ tự hàng, giá trị hữu hạn, miền nhãn, cột One-Hot và thang đo.",
+    "outputs": []
+  },
+  {
+    "cell_index": 35,
+    "cell_type": "code",
+    "source": "X_val_encoded = encode_features(X_val_selected)\nX_test_encoded = encode_features(X_test_selected)\nX_val_scaled = encode_scaled(X_val_selected)\nX_test_scaled = encode_scaled(X_test_selected)\nassert len(final_feature_names) == len(set(final_feature_names)), \"Tên đặc trưng đầu ra bị trùng.\"\n\nbranches = [\n    (\"Train Encoded\", X_train_encoded, y_train, X_train_raw.index),\n    (\"Train Scaled\", X_train_scaled, y_train, X_train_raw.index),\n    (\"Train SMOTENC Scaled\", X_train_smotenc_scaled, y_train_smotenc, X_train_mixed_resampled.index),\n    (\"Validation Encoded\", X_val_encoded, y_val, X_val_raw.index),\n    (\"Validation Scaled\", X_val_scaled, y_val, X_val_raw.index),\n    (\"Test Encoded\", X_test_encoded, y_test, X_test_raw.index),\n    (\"Test Scaled\", X_test_scaled, y_test, X_test_raw.index),\n]\n\nfor name, frame, labels, expected_index in branches:\n    assert frame.columns.tolist() == final_feature_names, f\"Sai schema ở {name}.\"\n    assert len(frame) == len(labels) and frame.index.equals(labels.index), f\"Lệch X/y ở {name}.\"\n    assert frame.index.equals(expected_index), f\"Sai thứ tự hàng ở {name}.\"\n    assert all(pd.api.types.is_numeric_dtype(dtype) for dtype in frame.dtypes), name\n    assert np.isfinite(frame.to_numpy(dtype=float)).all(), f\"Có NaN hoặc giá trị vô hạn ở {name}.\"\n    assert pd.api.types.is_integer_dtype(labels) and set(labels.unique()) == {0, 1}, name\n    assert np.isin(frame[onehot_columns].to_numpy(), [0, 1]).all(), name\n\npd.testing.assert_frame_equal(X_train_smotenc_scaled[num_cols], X_train_mixed_resampled[num_cols])\nnp.testing.assert_allclose(\n    X_train_smotenc_scaled[num_cols].iloc[:len(X_train_scaled)], X_train_scaled[num_cols]\n)\nnp.testing.assert_array_equal(y_train_smotenc.iloc[:len(y_train)], y_train)\nassert counts_after.eq(counts_before.max()).all(), \"Số lượng hai lớp sau SMOTENC chưa cân bằng.\"\nprint(f\"Đã kiểm tra {len(branches)} ma trận với {len(final_feature_names)} đặc trưng.\")",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Đã kiểm tra 7 ma trận với 89 đặc trưng.\n",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 36,
+    "cell_type": "markdown",
+    "source": "## 6. Huấn luyện, đánh giá cuối và xuất kết quả\n\nCấu hình của năm mô hình được ấn định trước khi đánh giá Test. XGBoost và MLP dùng Validation để xác định điểm dừng. Dummy cung cấp mốc tham chiếu cho chiến lược dự đoán lớp phổ biến nhất.",
+    "outputs": []
+  },
+  {
+    "cell_index": 37,
+    "cell_type": "markdown",
+    "source": "### 6.1. DummyClassifier\n\nHuấn luyện trên Train gốc ở dạng Encoded. Mô hình dự đoán lớp có nhiều quan sát nhất trên Train cho mọi đầu vào.",
+    "outputs": []
+  },
+  {
+    "cell_index": 38,
+    "cell_type": "code",
+    "source": "from sklearn.dummy import DummyClassifier\n\ndummy_model = DummyClassifier(strategy=\"most_frequent\")\ndummy_model.fit(X_train_encoded, y_train)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "DummyClassifier(strategy='most_frequent')",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 39,
+    "cell_type": "markdown",
+    "source": "### 6.2. XGBoost\n\nXGBoost dùng đầu vào Encoded và đặt trọng số mẫu dương theo tỷ số $N_0/N_1$ trên Train gốc. Early stopping theo dõi log loss trên Validation và sử dụng vòng boosting tốt nhất khi dự đoán.",
+    "outputs": []
+  },
+  {
+    "cell_index": 40,
+    "cell_type": "code",
+    "source": "from xgboost import XGBClassifier\n\npositive_weight = int(counts_before.loc[0]) / int(counts_before.loc[1])\nxgb_params = {\n    \"objective\": \"binary:logistic\", \"eval_metric\": \"logloss\", \"n_estimators\": 1000,\n    \"max_depth\": 4, \"learning_rate\": 0.05, \"subsample\": 0.8, \"colsample_bytree\": 0.8,\n    \"min_child_weight\": 3, \"reg_lambda\": 2, \"reg_alpha\": 0.1, \"scale_pos_weight\": positive_weight,\n    \"early_stopping_rounds\": 50, \"tree_method\": \"hist\", \"random_state\": RANDOM_SEED, \"n_jobs\": -1,\n}\nxgb_model = XGBClassifier(**xgb_params)\nxgb_model.fit(X_train_encoded, y_train, eval_set=[(X_val_encoded, y_val)], verbose=False)\nxgb_iteration_range = (0, xgb_model.best_iteration + 1)\nprint(f\"Vòng boosting tốt nhất: {xgb_iteration_range[1]}\")",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Vòng boosting tốt nhất: 615\n",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 41,
+    "cell_type": "markdown",
+    "source": "### 6.3. Mạng nơ-ron MLP\n\nMLP nhận dữ liệu Scaled và trả logits từ hai tầng ẩn 128 và 64 nút có ReLU và Dropout. `BCEWithLogitsLoss` kết hợp logits với trọng số lớp dương. AdamW cập nhật tham số theo lô. Mô hình khôi phục checkpoint có weighted loss thấp nhất trên Validation. Đường loss mô tả quá trình huấn luyện.",
+    "outputs": []
+  },
+  {
+    "cell_index": 42,
+    "cell_type": "code",
+    "source": "import torch.nn as nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\nRESULT_DIR = Path(\"Model_result\")\nRESULT_DIR.mkdir(exist_ok=True)\ndevice = torch.device(\"cuda\" if torch.cuda.is_available() else \"cpu\")\nmlp_config = {\n    \"input_dim\": len(final_feature_names),\n    \"hidden_dims\": [128, 64],\n    \"dropout\": [0.3, 0.2],\n    \"activation\": \"ReLU\",\n    \"output_dim\": 1,\n    \"threshold\": 0.5,\n    \"target_mapping\": target_mapping,\n}\nmlp_training = {\n    \"optimizer\": \"AdamW\", \"learning_rate\": 0.001, \"weight_decay\": 0.0001,\n    \"batch_size\": 256, \"max_epochs\": 100, \"patience\": 10,\n    \"loss\": \"BCEWithLogitsLoss\", \"pos_weight\": positive_weight,\n}\n\nclass MLPClassifier(nn.Module):\n    def __init__(self, input_dim, hidden_dims, dropout):\n        super().__init__()\n        first, second = hidden_dims\n        self.network = nn.Sequential(\n            nn.Linear(input_dim, first), nn.ReLU(), nn.Dropout(dropout[0]),\n            nn.Linear(first, second), nn.ReLU(), nn.Dropout(dropout[1]),\n            nn.Linear(second, 1),\n        )\n\n    def forward(self, features):\n        return self.network(features)\n\ndef make_dataset(frame, labels):\n    return TensorDataset(\n        torch.from_numpy(frame.to_numpy(dtype=np.float32, copy=True)),\n        torch.from_numpy(labels.to_numpy(dtype=np.float32, copy=True).reshape(-1, 1)),\n    )\n\ntorch.manual_seed(RANDOM_SEED)\nif device.type == \"cuda\":\n    torch.cuda.manual_seed_all(RANDOM_SEED)\nmlp_model = MLPClassifier(mlp_config[\"input_dim\"], mlp_config[\"hidden_dims\"], mlp_config[\"dropout\"]).to(device)\ntrain_loader = DataLoader(\n    make_dataset(X_train_scaled, y_train), batch_size=mlp_training[\"batch_size\"],\n    shuffle=True, generator=torch.Generator().manual_seed(RANDOM_SEED),\n)\nval_loader = DataLoader(make_dataset(X_val_scaled, y_val), batch_size=mlp_training[\"batch_size\"])\ncriterion = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([positive_weight], dtype=torch.float32, device=device))\noptimizer = torch.optim.AdamW(\n    mlp_model.parameters(), lr=mlp_training[\"learning_rate\"], weight_decay=mlp_training[\"weight_decay\"],\n)\n\nbest_loss = float(\"inf\")\nbest_epoch = 0\nbest_state = None\ntrain_losses, val_losses = [], []\nprint(f\"Thiết bị huấn luyện MLP: {device}\")\nfor epoch in range(1, mlp_training[\"max_epochs\"] + 1):\n    mlp_model.train()\n    train_loss_sum = 0.0\n    for features, labels in train_loader:\n        features, labels = features.to(device), labels.to(device)\n        optimizer.zero_grad()\n        loss = criterion(mlp_model(features), labels)\n        loss.backward()\n        optimizer.step()\n        train_loss_sum += loss.item() * len(labels)\n\n    mlp_model.eval()\n    val_loss_sum = 0.0\n    with torch.inference_mode():\n        for features, labels in val_loader:\n            features, labels = features.to(device), labels.to(device)\n            val_loss_sum += criterion(mlp_model(features), labels).item() * len(labels)\n\n    train_loss = train_loss_sum / len(train_loader.dataset)\n    val_loss = val_loss_sum / len(val_loader.dataset)\n    if not np.isfinite([train_loss, val_loss]).all():\n        raise FloatingPointError(f\"Loss của MLP không hữu hạn ở epoch {epoch}.\")\n    train_losses.append(train_loss)\n    val_losses.append(val_loss)\n    print(f\"Epoch {epoch:03d} | Loss Train: {train_loss:.5f} | Loss Validation: {val_loss:.5f}\")\n\n    if val_loss < best_loss:\n        best_loss, best_epoch = val_loss, epoch\n        best_state = {name: tensor.detach().cpu().clone() for name, tensor in mlp_model.state_dict().items()}\n    if epoch - best_epoch >= mlp_training[\"patience\"]:\n        break\n\nmlp_model.load_state_dict(best_state)\nmlp_model.eval()\nprint(f\"Đã khôi phục trọng số ở epoch {best_epoch}.\")\nfig, ax = plt.subplots(figsize=(8, 4))\nepochs = range(1, len(train_losses) + 1)\nax.plot(epochs, train_losses, label=\"Train\")\nax.plot(epochs, val_losses, label=\"Validation\")\nax.axvline(best_epoch, linestyle=\"--\", color=\"0.4\", label=\"Epoch được khôi phục\")\nax.set(title=\"Đường loss của MLP\", xlabel=\"Epoch\", ylabel=\"BCE có trọng số\")\nax.legend()\nmlp_curve_path = RESULT_DIR / \"mlp_training_curves.png\"\nsave_figure(fig, mlp_curve_path)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Thiết bị huấn luyện MLP: cuda\nEpoch 001 | Loss Train: 0.69230 | Loss Validation: 0.57057\nEpoch 002 | Loss Train: 0.58056 | Loss Validation: 0.56493\nEpoch 003 | Loss Train: 0.57101 | Loss Validation: 0.56063\nEpoch 004 | Loss Train: 0.56407 | Loss Validation: 0.55990\nEpoch 005 | Loss Train: 0.56213 | Loss Validation: 0.56058\nEpoch 006 | Loss Train: 0.55907 | Loss Validation: 0.55761\nEpoch 007 | Loss Train: 0.55670 | Loss Validation: 0.55709\nEpoch 008 | Loss Train: 0.55351 | Loss Validation: 0.55627\nEpoch 009 | Loss Train: 0.55138 | Loss Validation: 0.55731\nEpoch 010 | Loss Train: 0.55143 | Loss Validation: 0.55671\nEpoch 011 | Loss Train: 0.54690 | Loss Validation: 0.55785\nEpoch 012 | Loss Train: 0.54627 | Loss Validation: 0.55786\nEpoch 013 | Loss Train: 0.54492 | Loss Validation: 0.55715\nEpoch 014 | Loss Train: 0.54313 | Loss Validation: 0.55722\nEpoch 015 | Loss Train: 0.54087 | Loss Validation: 0.55911\nEpoch 016 | Loss Train: 0.54070 | Loss Validation: 0.55701\nEpoch 017 | Loss Train: 0.53850 | Loss Validation: 0.55962\nEpoch 018 | Loss Train: 0.53858 | Loss Validation: 0.56321\nĐã khôi phục trọng số ở epoch 8.\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<Figure size 800x400 with 1 Axes>",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 43,
+    "cell_type": "markdown",
+    "source": "### 6.4. K-Nearest Neighbors\n\nKNN dùng bảy láng giềng với khoảng cách Euclid và trọng số theo khoảng cách, huấn luyện trên nhánh SMOTENC Scaled. Các đặc trưng nominal đã One-Hot và các biến được chuẩn hóa cùng tham gia tính khoảng cách.",
+    "outputs": []
+  },
+  {
+    "cell_index": 44,
+    "cell_type": "code",
+    "source": "from sklearn.neighbors import KNeighborsClassifier\n\nknn_model = KNeighborsClassifier(n_neighbors=7, weights=\"distance\", metric=\"minkowski\", p=2, n_jobs=-1)\nknn_model.fit(X_train_smotenc_scaled, y_train_smotenc)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "KNeighborsClassifier(n_jobs=-1, n_neighbors=7, weights='distance')",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 45,
+    "cell_type": "markdown",
+    "source": "### 6.5. Support Vector Machine\n\nSVM dùng kernel RBF trên Train gốc ở dạng Scaled. Trọng số cân bằng của từng lớp tỷ lệ nghịch với tần suất trên Train. Điểm từ `decision_function` dùng để xếp hạng cho ROC-AUC.",
+    "outputs": []
+  },
+  {
+    "cell_index": 46,
+    "cell_type": "code",
+    "source": "from sklearn.svm import SVC\n\nsvm_model = SVC(\n    kernel=\"rbf\", C=1, gamma=\"scale\", class_weight=\"balanced\", probability=False,\n    cache_size=1000, random_state=RANDOM_SEED,\n)\nsvm_model.fit(X_train_scaled, y_train)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "SVC(C=1, cache_size=1000, class_weight='balanced', random_state=42)",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 47,
+    "cell_type": "markdown",
+    "source": "### 6.6. Đánh giá cuối trên Test\n\nF1 của lớp dương `>50K` là tiêu chí so sánh chính, kết hợp Precision và Recall bằng trung bình điều hòa. ROC-AUC đánh giá khả năng xếp hạng qua các ngưỡng. Điểm của Dummy là hằng số nên ROC-AUC bằng 0,5 khi cả hai lớp có mặt. MLP dùng sigmoid và ngưỡng 0,5 cố định. Điểm xác suất từ mô hình có trọng số lớp hoặc dữ liệu tái lấy mẫu có thể cần hiệu chuẩn trước khi diễn giải như xác suất thu nhập trong quần thể.",
+    "outputs": []
+  },
+  {
+    "cell_index": 48,
+    "cell_type": "code",
+    "source": "from sklearn.metrics import (\n    ConfusionMatrixDisplay, accuracy_score, classification_report, f1_score,\n    precision_score, recall_score, roc_auc_score, roc_curve,\n)\n\ndef mlp_positive_score(model, frame):\n    features = torch.from_numpy(frame.to_numpy(dtype=np.float32, copy=True)).to(device)\n    model.eval()\n    with torch.inference_mode():\n        return torch.sigmoid(model(features)).flatten().cpu().numpy()\n\nmlp_score = mlp_positive_score(mlp_model, X_test_scaled)\nknn_probabilities = knn_model.predict_proba(X_test_scaled)\ntest_outputs = {\n    \"Dummy\": (dummy_model.predict(X_test_encoded), dummy_model.predict_proba(X_test_encoded)[:, 1]),\n    \"XGBoost\": (\n        xgb_model.predict(X_test_encoded, iteration_range=xgb_iteration_range),\n        xgb_model.predict_proba(X_test_encoded, iteration_range=xgb_iteration_range)[:, 1],\n    ),\n    \"MLP\": ((mlp_score >= mlp_config[\"threshold\"]).astype(int), mlp_score),\n    \"KNN\": (knn_model.classes_[knn_probabilities.argmax(axis=1)], knn_probabilities[:, 1]),\n    \"SVM\": (svm_model.predict(X_test_scaled), svm_model.decision_function(X_test_scaled)),\n}\n\ndef calculate_metrics(y_true, prediction, score, name):\n    return {\n        \"Mô hình\": name,\n        \"Accuracy\": accuracy_score(y_true, prediction),\n        \"Precision\": precision_score(y_true, prediction, pos_label=1, zero_division=0),\n        \"Recall\": recall_score(y_true, prediction, pos_label=1, zero_division=0),\n        \"F1\": f1_score(y_true, prediction, pos_label=1, zero_division=0),\n        \"ROC-AUC\": roc_auc_score(y_true, score),\n    }\n\ntest_metrics = pd.DataFrame([\n    calculate_metrics(y_test, prediction, score, name)\n    for name, (prediction, score) in test_outputs.items()\n]).sort_values(\"F1\", ascending=False, kind=\"stable\", ignore_index=True)\nmetrics_path = RESULT_DIR / \"test_metrics.csv\"\ntest_metrics.to_csv(metrics_path, index=False, encoding=\"utf-8-sig\")\ndisplay(test_metrics.round(4))\n\nfig_confusion, axes = plt.subplots(2, 3, figsize=(13, 8))\nfig_roc, roc_ax = plt.subplots(figsize=(8, 6))\nmodel_result_files = [mlp_curve_path, metrics_path]\nfor ax, (name, (prediction, score)) in zip(axes.flat, test_outputs.items()):\n    report = classification_report(\n        y_test, prediction, labels=[0, 1], target_names=[\"<=50K\", \">50K\"], zero_division=0,\n    )\n    report_text = f\"Báo cáo phân loại trên Test — {name}\\n\\n{report}\"\n    print(report_text)\n    report_path = RESULT_DIR / f\"test_report_{name.lower()}.txt\"\n    report_path.write_text(report_text, encoding=\"utf-8\")\n    model_result_files.append(report_path)\n    ConfusionMatrixDisplay.from_predictions(\n        y_test, prediction, labels=[0, 1], display_labels=[\"<=50K\", \">50K\"],\n        cmap=\"Blues\", colorbar=False, ax=ax,\n    )\n    ax.set(title=name, xlabel=\"Nhãn dự đoán\", ylabel=\"Nhãn thực tế\")\n    fpr, tpr, _ = roc_curve(y_test, score, pos_label=1)\n    auc = test_metrics.loc[test_metrics[\"Mô hình\"].eq(name), \"ROC-AUC\"].item()\n    roc_ax.plot(fpr, tpr, label=f\"{name} (AUC = {auc:.3f})\")\n\naxes.flat[-1].set_visible(False)\nfig_confusion.suptitle(\"Ma trận nhầm lẫn trên Test\")\nroc_ax.plot([0, 1], [0, 1], linestyle=\"--\", color=\"0.5\", label=\"Đường tham chiếu\")\nroc_ax.set(title=\"Đường ROC trên Test\", xlabel=\"Tỷ lệ dương tính giả\", ylabel=\"Tỷ lệ dương tính thật\")\nroc_ax.legend(loc=\"lower right\")\nmetrics_ax = test_metrics.set_index(\"Mô hình\").plot.bar(figsize=(10, 5), rot=0)\nmetrics_ax.set(title=\"So sánh chỉ số trên Test\", ylabel=\"Điểm\", ylim=(0, 1.05))\nfor fig, filename in [\n    (fig_confusion, \"test_confusion_matrices.png\"),\n    (fig_roc, \"test_roc.png\"),\n    (metrics_ax.figure, \"test_metrics_comparison.png\"),\n]:\n    path = RESULT_DIR / filename\n    save_figure(fig, path)\n    model_result_files.append(path)",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "   Mô hình  Accuracy  Precision  Recall      F1  ROC-AUC\n0  XGBoost    0.8339     0.6080  0.8608  0.7126   0.9289\n1      SVM    0.8047     0.5600  0.8574  0.6775   0.9020\n2      MLP    0.8011     0.5541  0.8648  0.6754   0.9108\n3      KNN    0.7947     0.5510  0.7673  0.6414   0.8641\n4    Dummy    0.7607     0.0000  0.0000  0.0000   0.5000",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "Báo cáo phân loại trên Test — Dummy\n\n              precision    recall  f1-score   support\n\n       <=50K       0.76      1.00      0.86      5574\n        >50K       0.00      0.00      0.00      1753\n\n    accuracy                           0.76      7327\n   macro avg       0.38      0.50      0.43      7327\nweighted avg       0.58      0.76      0.66      7327\n\nBáo cáo phân loại trên Test — XGBoost\n\n              precision    recall  f1-score   support\n\n       <=50K       0.95      0.83      0.88      5574\n        >50K       0.61      0.86      0.71      1753\n\n    accuracy                           0.83      7327\n   macro avg       0.78      0.84      0.80      7327\nweighted avg       0.87      0.83      0.84      7327\n\nBáo cáo phân loại trên Test — MLP\n\n              precision    recall  f1-score   support\n\n       <=50K       0.95      0.78      0.86      5574\n        >50K       0.55      0.86      0.68      1753\n\n    accuracy                           0.80      7327\n   macro avg       0.75      0.82      0.77      7327\nweighted avg       0.85      0.80      0.81      7327\n\nBáo cáo phân loại trên Test — KNN\n\n              precision    recall  f1-score   support\n\n       <=50K       0.92      0.80      0.86      5574\n        >50K       0.55      0.77      0.64      1753\n\n    accuracy                           0.79      7327\n   macro avg       0.73      0.79      0.75      7327\nweighted avg       0.83      0.79      0.80      7327\n\nBáo cáo phân loại trên Test — SVM\n\n              precision    recall  f1-score   support\n\n       <=50K       0.95      0.79      0.86      5574\n        >50K       0.56      0.86      0.68      1753\n\n    accuracy                           0.80      7327\n   macro avg       0.75      0.82      0.77      7327\nweighted avg       0.85      0.80      0.82      7327\n\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<Figure size 1300x800 with 6 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 3,
+        "text": "<Figure size 800x600 with 1 Axes>",
+        "markdown": ""
+      },
+      {
+        "output_index": 4,
+        "text": "<Figure size 1000x500 with 1 Axes>",
+        "markdown": ""
+      }
+    ]
+  },
+  {
+    "cell_index": 49,
+    "cell_type": "code",
+    "source": "best_f1 = test_metrics[\"F1\"].iloc[0]\nleading_models = \", \".join(test_metrics.loc[test_metrics[\"F1\"].eq(best_f1), \"Mô hình\"])\ndummy_f1 = test_metrics.loc[test_metrics[\"Mô hình\"].eq(\"Dummy\"), \"F1\"].item()\ndisplay(Markdown(\n    f\"**Kết luận trên Test.** F1 cao nhất cho lớp `>50K` là **{best_f1:.4f}** \"\n    f\"({leading_models}), so với **{dummy_f1:.4f}** của Dummy. \"\n    f\"Chênh lệch trên lần chia này là **{best_f1 - dummy_f1:.4f}** điểm F1. \"\n    \"Các kết quả mô tả hiệu năng trên lần chia này. Chưa ước lượng độ bất định giữa các lần chia \"\n    \"hay khả năng tổng quát hóa sang dữ liệu từ thời kỳ và quần thể khác.\"\n))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "<IPython.core.display.Markdown object>",
+        "markdown": "**Kết luận trên Test.** F1 cao nhất cho lớp `>50K` là **0.7126** (XGBoost), so với **0.0000** của Dummy. Chênh lệch trên lần chia này là **0.7126** điểm F1. Các kết quả mô tả hiệu năng trên lần chia này. Chưa ước lượng độ bất định giữa các lần chia hay khả năng tổng quát hóa sang dữ liệu từ thời kỳ và quần thể khác."
+      }
+    ]
+  },
+  {
+    "cell_index": 50,
+    "cell_type": "markdown",
+    "source": "### 6.7. Lưu mô hình, tiền xử lý và xuất ZIP\n\nLưu mô hình cùng tham số tiền xử lý đã học, lược đồ cột và hướng dẫn suy luận. Chỉ nạp tệp tuần tự hóa từ nguồn tin cậy và dùng phiên bản thư viện tương thích với metadata. ZIP gồm các tệp do lượt chạy hiện tại tạo trong `EDA_result/`, `Model_result/` và `Saved_models/`.",
+    "outputs": []
+  },
+  {
+    "cell_index": 51,
+    "cell_type": "code",
+    "source": "import json\nimport platform\nfrom importlib.metadata import version\n\nimport joblib\n\nSAVED_DIR = Path(\"Saved_models\")\nSAVED_DIR.mkdir(exist_ok=True)\n\njoblib_artifacts = {\n    \"dummy_model.joblib\": dummy_model,\n    \"knn_model.joblib\": knn_model,\n    \"svm_model.joblib\": svm_model,\n    \"numerical_imputer.joblib\": numerical_imputer,\n    \"categorical_imputer.joblib\": categorical_imputer,\n}\nfor filename, transformer in {\n    \"onehot_encoder.joblib\": onehot_encoder,\n    \"numerical_scaler.joblib\": numerical_scaler,\n    \"ordinal_scaler.joblib\": ordinal_scaler,\n}.items():\n    if transformer is not None:\n        joblib_artifacts[filename] = transformer\nfor filename, artifact in joblib_artifacts.items():\n    joblib.dump(artifact, SAVED_DIR / filename)\nxgb_model.save_model(SAVED_DIR / \"xgboost_model.json\")\ntorch.save(best_state, SAVED_DIR / \"mlp_model.pth\")\n\npreprocessing_metadata = {\n    \"raw_column_order\": raw_columns,\n    \"selected_column_order\": selected_columns,\n    \"output_column_order\": final_feature_names,\n    \"onehot_column_order\": onehot_columns,\n    \"imputation_numerical_columns\": imputation_num_cols,\n    \"imputation_categorical_columns\": imputation_cat_cols,\n    \"raw_ordinal_column\": ordinal_feature,\n    \"numerical_columns\": num_cols,\n    \"nominal_columns\": cat_cols,\n    \"ordinal_columns\": ordinal_cols,\n    \"negative_check_columns\": numeric_checks,\n    \"missing_marker_regex\": missing_marker_regex,\n    \"capping_bounds\": capping_bounds,\n    \"drops_by_reason\": {\"feature_association\": redundant_features, \"target_relevance\": weak_features},\n    \"dropped_columns\": features_to_drop,\n    \"target_mapping\": target_mapping,\n    \"smotenc\": {\"k_neighbors\": smotenc_neighbors, \"categorical_mask\": smotenc_mask.tolist(), \"seed\": RANDOM_SEED},\n}\nversions = {\n    name: version(name) for name in (\n        \"ucimlrepo\", \"numpy\", \"pandas\", \"scipy\", \"scikit-learn\",\n        \"imbalanced-learn\", \"xgboost\", \"torch\", \"joblib\", \"matplotlib\",\n    )\n}\nmodel_metadata = {\n    \"seed\": RANDOM_SEED,\n    \"python_version\": platform.python_version(),\n    \"library_versions\": versions,\n    \"target_mapping\": target_mapping,\n    \"positive_label\": 1,\n    \"positive_weight\": positive_weight,\n    \"models\": {\n        \"Dummy\": {\"input\": \"encoded\", \"params\": dummy_model.get_params()},\n        \"XGBoost\": {\"input\": \"encoded\", \"params\": xgb_params, \"best_iteration_zero_based\": xgb_model.best_iteration,\n                    \"inference_iteration_range\": xgb_iteration_range},\n        \"MLP\": {\"input\": \"scaled\", \"params\": mlp_training, \"best_epoch_one_based\": best_epoch,\n                \"epochs_run\": len(train_losses), \"best_validation_loss\": best_loss},\n        \"KNN\": {\"input\": \"scaled\", \"training_input\": \"smotenc_scaled\", \"params\": knn_model.get_params()},\n        \"SVM\": {\"input\": \"scaled\", \"params\": svm_model.get_params()},\n    },\n}\njson_artifacts = {\n    \"preprocessing_metadata.json\": preprocessing_metadata,\n    \"model_metadata.json\": model_metadata,\n    \"mlp_config.json\": mlp_config,\n}\nfor filename, artifact in json_artifacts.items():\n    (SAVED_DIR / filename).write_text(\n        json.dumps(artifact, ensure_ascii=False, indent=2, allow_nan=False), encoding=\"utf-8\"\n    )\n\nreadme_path = SAVED_DIR / \"README.md\"\nreadme_path.write_text(\"\"\"# Suy luận từ dữ liệu Adult thô\n\nChỉ nạp tệp từ nguồn tin cậy. Tham khảo phiên bản thư viện trong model_metadata.json.\n\n1. Chọn và sắp xếp cột theo raw_column_order trong preprocessing_metadata.json. Không đưa\n   income vào đầu vào. Chuyển ký hiệu thiếu theo missing_marker_regex thành NaN. Báo lỗi\n   với hàng có giá trị âm trong negative_check_columns để người dùng kiểm tra dữ liệu.\n2. Nạp numerical_imputer.joblib và categorical_imputer.joblib bằng joblib.load. Gọi transform\n   trên mỗi nhóm cột theo thứ tự imputation_numerical_columns và imputation_categorical_columns.\n   Với nhóm phân loại, dùng dtype object và chuyển các ô thiếu về np.nan. Tạo lại DataFrame\n   theo chỉ mục đầu vào, khôi phục raw_ordinal_column về mã số nguyên và áp dụng capping_bounds.\n3. Chọn cột theo selected_column_order. Dùng onehot_encoder.joblib để transform nhóm nominal,\n   với tên cột đầu ra theo onehot_column_order. Ghép các nhóm theo output_column_order.\n   Tạo thêm bản Scaled bằng numerical_scaler.joblib và ordinal_scaler.joblib nếu có, mỗi\n   scaler chỉ áp dụng cho nhóm tương ứng. Giữ các cột One-Hot ở 0/1.\n4. Dùng bản Encoded cho Dummy và XGBoost, bản Scaled cho MLP, KNN và SVM. SMOTENC chỉ\n   phục vụ huấn luyện. Nạp mô hình joblib bằng joblib.load. Với XGBoost, dùng\n   model = XGBClassifier(), gọi model.load_model rồi truyền inference_iteration_range khi dự đoán.\n5. Với MLP, dựng MLPClassifier như trong notebook từ input_dim, hidden_dims và dropout\n   trong mlp_config.json. Nạp state_dict bằng torch.load với map_location=\"cpu\" và\n   weights_only=True, rồi gọi load_state_dict và eval. Dùng đầu vào float32, áp dụng sigmoid\n   lên logits và so với threshold đã lưu để dự đoán nhãn. Dùng decision_function để lấy điểm SVM.\n\"\"\", encoding=\"utf-8\")\n\nsaved_model_files = [\n    *(SAVED_DIR / name for name in joblib_artifacts),\n    *(SAVED_DIR / name for name in json_artifacts),\n    SAVED_DIR / \"xgboost_model.json\", SAVED_DIR / \"mlp_model.pth\", readme_path,\n]",
+    "outputs": []
+  },
+  {
+    "cell_index": 52,
+    "cell_type": "code",
+    "source": "import zipfile\n\nrequired_groups = {\n    EDA_DIR: eda_files,\n    RESULT_DIR: model_result_files,\n    SAVED_DIR: saved_model_files,\n}\nfor folder, paths in required_groups.items():\n    if not paths or not folder.is_dir():\n        raise FileNotFoundError(f\"Thiếu nhóm tệp bắt buộc: {folder}\")\n    missing_files = [path.as_posix() for path in paths if not path.is_file() or path.stat().st_size == 0]\n    if missing_files:\n        raise FileNotFoundError(f\"Tệp bắt buộc bị thiếu hoặc rỗng: {missing_files}\")\n\narchive_paths = sorted({path for paths in required_groups.values() for path in paths})\nzip_path = Path(\"Adult_Census_Income_Results.zip\")\nwith zipfile.ZipFile(zip_path, \"w\", compression=zipfile.ZIP_DEFLATED) as archive:\n    for path in archive_paths:\n        archive.write(path, arcname=path.as_posix())\n\nprint(f\"Đã tạo {zip_path.resolve()} ({zip_path.stat().st_size / 1024:.1f} KiB).\")\nprint(f\"Danh mục {len(archive_paths)} tệp:\")\nfor path in archive_paths:\n    print(f\"  {path.as_posix()}\")\n\ntry:\n    from google.colab import files as colab_files\nexcept ImportError:\n    print(\"Có thể lấy tệp ZIP từ thư mục làm việc.\")\nelse:\n    colab_files.download(str(zip_path))",
+    "outputs": [
+      {
+        "output_index": 0,
+        "text": "Đã tạo /content/Adult_Census_Income_Results.zip (3745.1 KiB).\nDanh mục 35 tệp:\n  EDA_result/categorical_by_income_train.png\n  EDA_result/categorical_distributions_train.png\n  EDA_result/cramers_v_train.png\n  EDA_result/duplicates.png\n  EDA_result/income_full.png\n  EDA_result/income_train.png\n  EDA_result/missing_values.png\n  EDA_result/numeric_by_income_train.png\n  EDA_result/numeric_distributions_train.png\n  EDA_result/pearson_train.png\n  EDA_result/target_relevance_train.png\n  Model_result/mlp_training_curves.png\n  Model_result/test_confusion_matrices.png\n  Model_result/test_metrics.csv\n  Model_result/test_metrics_comparison.png\n  Model_result/test_report_dummy.txt\n  Model_result/test_report_knn.txt\n  Model_result/test_report_mlp.txt\n  Model_result/test_report_svm.txt\n  Model_result/test_report_xgboost.txt\n  Model_result/test_roc.png\n  Saved_models/README.md\n  Saved_models/categorical_imputer.joblib\n  Saved_models/dummy_model.joblib\n  Saved_models/knn_model.joblib\n  Saved_models/mlp_config.json\n  Saved_models/mlp_model.pth\n  Saved_models/model_metadata.json\n  Saved_models/numerical_imputer.joblib\n  Saved_models/numerical_scaler.joblib\n  Saved_models/onehot_encoder.joblib\n  Saved_models/ordinal_scaler.joblib\n  Saved_models/preprocessing_metadata.json\n  Saved_models/svm_model.joblib\n  Saved_models/xgboost_model.json\n",
+        "markdown": ""
+      },
+      {
+        "output_index": 1,
+        "text": "<IPython.core.display.Javascript object>",
+        "markdown": ""
+      },
+      {
+        "output_index": 2,
+        "text": "<IPython.core.display.Javascript object>",
+        "markdown": ""
+      }
+    ]
+  }
+]

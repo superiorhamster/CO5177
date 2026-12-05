@@ -1,0 +1,72 @@
+% Layout adapted from HCMUT_RP_template/SoftEng_252/main.tex.
+\usepackage{fontspec}
+\setmainfont{DejaVuSerif}[Path=fonts/,Extension=.ttf,
+ UprightFont=*,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setmonofont{DejaVuSansMono}[Path=fonts/,Extension=.ttf,Scale=0.84,BoldFont=*-Bold]
+\usepackage[a4paper,left=22mm,right=22mm,top=29mm,bottom=25mm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,longtable,array,amsmath}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{fancyhdr,lastpage,caption,float,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,
+ pdftitle={\ReportTitle},pdfauthor={Nhóm SlightSeek}}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\setcounter{tocdepth}{2}
+\setlength{\headheight}{36pt}
+\setlength{\headsep}{13pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{1.2em}
+\linespread{1.08}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=small,labelfont=bf,skip=7pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begin{tabular}{@{}cl@{}}
+ \includegraphics[width=8mm]{hcmut.png}&\begin{tabular}{@{}l@{}}
+ \scriptsize\bfseries Trường Đại học Bách Khoa - ĐHQG-HCM\\
+ \scriptsize\bfseries Khoa Khoa học và Kỹ thuật Máy tính
+ \end{tabular}\end{tabular}}
+\fancyfoot[L]{\scriptsize CO5177 / SlightSeek / \ReportKind}
+\fancyfoot[R]{\scriptsize Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\newcommand{\reportcover}{
+\begin{titlepage}\centering
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+\textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}\\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\vspace{12mm}
+
+\includegraphics[width=30mm]{hcmut.png}
+\vspace{12mm}
+
+{\large\bfseries CO5177\\[3mm]
+Nền tảng lập trình cho phân tích\\và trực quan dữ liệu}
+\vspace{8mm}\hrule\vspace{8mm}
+{\Large\bfseries BÁO CÁO BÀI TẬP LỚN\\[7mm]}
+{\LARGE\bfseries \ReportTitle\par}
+\vspace{6mm}
+{\large\ReportSubtitle\par}
+\vspace{8mm}\hrule\vspace{12mm}
+\begin{tabular}{rl}
+\textbf{Nhóm:}&SlightSeek\\[3mm]
+\textbf{Giảng viên:}&Lê Thành Sách\\[3mm]
+\textbf{Học kỳ:}&261, năm học 2026--2027\\[3mm]
+\textbf{Thành viên:}&Phạm Duy Anh - 2310139\\[2mm]
+&Nguyễn Phan Tuấn Duy - 2310491
+\end{tabular}
+\vfill
+Thành phố Hồ Chí Minh, tháng 12 năm 2026
+\end{titlepage}}
+\newcommand{\plate}[4][0.96]{\begin{figure}[H]\centering
+ \includegraphics[width=#1\linewidth,height=0.69\textheight,keepaspectratio]{figures/#2}
+ \caption{#3}\label{fig:#4}\end{figure}}
+\newcommand{\metricsdefinition}{
+Với $K$ lớp, $P_c=TP_c/(TP_c+FP_c)$, $R_c=TP_c/(TP_c+FN_c)$ và
+$F1_c=2P_cR_c/(P_c+R_c)$. Macro-F1 là $K^{-1}\sum_{c=1}^{K}F1_c$;
+macro-precision và macro-recall cũng lấy trung bình đều theo lớp.
+Accuracy là tỷ lệ dự đoán đúng trên toàn bộ test.
+Các bảng báo cáo độ đo dưới dạng phần trăm, làm tròn hai chữ số;
+chênh lệch được tính từ giá trị chưa làm tròn.}

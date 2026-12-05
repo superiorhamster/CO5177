@@ -1,0 +1,11 @@
+\begin{table}[H]
+\centering\small
+\caption{Chọn checkpoint bằng validation macro-F1; epoch tính trong từng giai đoạn.}\label{tab:image-stages}
+\begin{tabular}{llrrl}\toprule
+Mô hình & Giai đoạn & Epoch & Val F1 (\%) & Chọn \\\midrule
+MobileNetV3-Small & head & 3 & 92.80 & Không \\
+MobileNetV3-Small & finetune & 9 & 93.46 & Có \\
+ViT-B/16 & head & 3 & 93.39 & Không \\
+ViT-B/16 & finetune & 7 & 95.00 & Có \\
+\bottomrule\end{tabular}
+\end{table}

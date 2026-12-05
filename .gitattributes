@@ -1,0 +1,4 @@
+# Preserve the original CSV bytes used by report provenance checks.
+report/*/evidence/*.csv whitespace=cr-at-eol
+# Keep third-party font notices verbatim, including their original line spacing.
+report/*/fonts/LICENSE.txt whitespace=-blank-at-eol

@@ -1,0 +1,127 @@
+{
+  "run_id": "20261123T082052Z",
+  "kind": "text",
+  "files": [
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/eda_balance_audit.png",
+      "copy": "figures/eda_balance_audit.png",
+      "sha256": "77438845fd86af0b172d716439483b6740269b901fe5f72e7f1fe4a43503f5ee"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/eda_lengths_limits.png",
+      "copy": "figures/eda_lengths_limits.png",
+      "sha256": "4ed5702130719b9ae85e05b321898cb30f170c2cf44118322eee7748c4d36d05"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/eda_signals_ngrams.png",
+      "copy": "figures/eda_signals_ngrams.png",
+      "sha256": "08b301c72ac3efb29426ad0dd2f483976fc426bd901ef849189892170fb57a9b"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/eda_feature_representations.png",
+      "copy": "figures/eda_feature_representations.png",
+      "sha256": "120b657573d6db69c54075c17170a4a8470881112c6497784351ce5822305ab3"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/model-comparison.png",
+      "copy": "figures/model-comparison.png",
+      "sha256": "7e48d27189645b9b3b15aa798cd654e11ced6aec3b9d626cee50cfa56671a6c1"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/confusion-matrices.png",
+      "copy": "figures/confusion-matrices.png",
+      "sha256": "c857dd51e585f491070f38a642d801938b9a0a95ab035659cd5c6fbd549a5d12"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/models/cbow-cnn-bilstm/base/learning_curves.png",
+      "copy": "figures/cbow-cnn-bilstm-base-learning.png",
+      "sha256": "f8d6d4ea5d06a70889c01de1814e4ae8c2c1d8eaf6bbb9192e43d1b63356836d"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/models/cbow-cnn-bilstm/augmented/learning_curves.png",
+      "copy": "figures/cbow-cnn-bilstm-augmented-learning.png",
+      "sha256": "247d79b4f3e17ce9cb76f47c9e365f430d2cb615664650cc9d703fb4fb05e3bf"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/models/phobert-base-v2/base/learning_curves.png",
+      "copy": "figures/phobert-base-v2-base-learning.png",
+      "sha256": "952d3011cfc108909ac2c91d7a35977b0cf4a0f4ff5a7209b378b87d7ba19e94"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/models/phobert-base-v2/augmented/learning_curves.png",
+      "copy": "figures/phobert-base-v2-augmented-learning.png",
+      "sha256": "d7ecdc3e2bbcdf743cb50b09ecd4a44253db7d5b6a9be0fd5cca9e76e284ceca"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/explanations/svc-weights.png",
+      "copy": "figures/svc-weights.png",
+      "sha256": "590fa1c0c55f990c24c95c2a6b235d967e06c5eb07bf4ba0ac8f395823f3273e"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/explanations/phobert-test-10.png",
+      "copy": "figures/phobert-test-10.png",
+      "sha256": "a810f08180a93b4ee02e73cd79d6ca40619b70e5c86c366eb2607b5dee6e4caf"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/explanations/phobert-test-1002.png",
+      "copy": "figures/phobert-test-1002.png",
+      "sha256": "5a5141af9100ce6b2f8aba01bc10eb038874f7f34c396adeea6b6f1a7194fdaf"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/source.json",
+      "copy": "evidence/source.json",
+      "sha256": "4ee2cf4d53d8546ef3148d7d08d7d34fe8cc912229c55860d5f86184b0a138b3"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/run.json",
+      "copy": "evidence/run.json",
+      "sha256": "9e0fea6f27ce7150b5f47b7772b9f6ecdc37be2f05ba90c83837715b4def6ff0"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/summary.csv",
+      "copy": "evidence/summary.csv",
+      "sha256": "13e6dcf9c74cba76bece865e0dfc513a534380dd6e16a78c5e51a7cbf07a80d2"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/per_class_metrics.csv",
+      "copy": "evidence/per_class_metrics.csv",
+      "sha256": "c8af5f0ad6393aa9d1b226406080db6caafb9e7da21b828cd04ae7df7a21f6d1"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/data_audit.csv",
+      "copy": "evidence/data_audit.csv",
+      "sha256": "a63b42b7f8d7d7b51fffdc29dcdaaf3f2caa8b0e17bd26e68e08cba981d2d204"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/oxford/20261123T082052Z/augmentation_delta.csv",
+      "copy": "evidence/augmentation_delta.csv",
+      "sha256": "3088420fd61bfea552ee8f3161c45227b905e0ab85eb742a37459373dd58a6ef"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/raw_audit.csv",
+      "copy": "evidence/raw_audit.csv",
+      "sha256": "1420a9bc2c69c30ead85ef1d70a3a0f70673d269a36ef7b61970ec77c3614833"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/sequence_limits.csv",
+      "copy": "evidence/sequence_limits.csv",
+      "sha256": "d450da4760b48dab1a68d5e496bd175cd9651c0c70cb84fa0b4a8a96695c5ed5"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/tfidf_diagnostics.csv",
+      "copy": "evidence/tfidf_diagnostics.csv",
+      "sha256": "e533c39b46729d297b540a8efabb653f96656bd8c6ef17f4421772f90053a62a"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/cbow_vocab_comparison.csv",
+      "copy": "evidence/cbow_vocab_comparison.csv",
+      "sha256": "99fda56d965dddf34e3a2ae63f2e6d69525564b6ce7d625a335a1622d13f1840"
+    },
+    {
+      "source": "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/preprocessing_policy.json",
+      "copy": "evidence/preprocessing_policy.json",
+      "sha256": "7a899f67bf753eea7b7dbf3ecf7e940f2367f6b7a30b9cc5425492f1d9f1ffd0"
+    }
+  ],
+  "verification_scope": "Recorded outputs only; no new training or public Colab access test."
+}

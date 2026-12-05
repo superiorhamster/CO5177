@@ -1,0 +1,334 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\ReportKind}{Text}
+\newcommand{\ReportTitle}{Phân tích cảm xúc tiếng Việt}
+\newcommand{\ReportSubtitle}{VLSP Sentiment v5\\So sánh ba pipeline trên Base và Augmented}
+\input{report-style.tex}
+\begin{document}
+\hypersetup{pageanchor=false}
+\reportcover
+\pagestyle{empty}
+\tableofcontents
+\clearpage
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\section{Mô tả bài toán và tập dữ liệu}
+\subsection{Mục tiêu thực nghiệm}
+Mục tiêu là phân loại một văn bản tiếng Việt vào ba lớp cảm xúc:
+$-1$ (tiêu cực), $0$ (trung lập) và $+1$ (tích cực).
+Ba pipeline được đối chiếu gồm TF-IDF + LinearSVC, CBOW + CNN + BiLSTM
+và PhoBERT-base-v2. Mỗi pipeline được huấn luyện độc lập trên Base và Augmented,
+tạo thành sáu cấu hình cùng đánh giá trên một tập test cố định.
+
+Hai câu hỏi chính là: biểu diễn theo ngữ cảnh có cải thiện so với n-gram hoặc embedding từ;
+và phiên bản dữ liệu Augmented có mang lại lợi ích đo được trên test hay không.
+Kết quả lấy từ lần chạy \texttt{20261123T082052Z}, seed 42, Colab Tesla T4.
+EDA chạy riêng trên CPU, giúp chọn cách xử lý trước giai đoạn huấn luyện.
+Quá trình viết báo cáo không huấn luyện lại các mô hình.
+
+\subsection{Nguồn, nhãn và quy mô}
+Nguồn sử dụng là bản dữ liệu \textit{VLSP Sentiment Dataset} trên Kaggle,
+handle \texttt{anhphmduy/vlsp-sentiment-dataset/versions/5} \cite{dataset}.
+Ba tệp đầu vào là train gốc, train tăng cường v2 và test.
+Các thống kê dưới đây mô tả bản dữ liệu đã sử dụng; không mặc định đồng nhất mọi bản phân phối VLSP.
+
+\begin{table}[H]\centering\small
+\caption{Quy mô dữ liệu thô và các tập sau xử lý; hai phiên bản dùng chung test.}
+\begin{tabular}{lrrrr}\toprule
+Phiên bản & Dòng gốc & Sau làm sạch & Train & Validation\\\midrule
+Base & 5.100 & 5.042 & 4.033 & 1.009\\
+Augmented & 10.149 & 9.978 & 7.982 & 1.996\\
+Test chung & 1.050 & 1.050 & -- & --\\\bottomrule
+\end{tabular}\label{tab:data-size}\end{table}
+Các con số 4.033 và 7.982 là số mẫu thực sự dùng fit mô hình,
+không phải toàn bộ dữ liệu phát triển sau làm sạch.
+Base gốc có 1.700 mẫu/lớp; Augmented có lần lượt 3.385, 3.387, 3.377 mẫu
+cho nhãn $-1,0,+1$. Test có đúng 350 mẫu/lớp.
+Không cộng Base và Augmented như hai nguồn mẫu độc lập vì chúng có thể chia sẻ nội dung.
+
+\section{Phân tích khám phá dữ liệu}
+\subsection{Cân bằng lớp và kiểm toán văn bản}
+EDA gồm bốn nhóm hình, khảo sát Base và Augmented.
+Test chỉ tham gia kiểm toán trùng văn bản, không dùng để chọn quy tắc theo phân phối cảm xúc.
+Không có câu rỗng trong ba tệp thô. Có 48 bản sao dư ở Base và 161 ở Augmented;
+số dòng giao văn bản với test lần lượt là 23 và 33.
+Augmented có hai khóa văn bản mâu thuẫn nhãn. Các nhóm kiểm toán có thể giao nhau,
+nên không cộng cơ học những con số này để suy ra tổng dòng bị loại.
+
+\plate{eda_balance_audit.png}{Nhãn tương đối cân bằng, nhưng bản sao dư và giao test
+đòi hỏi làm sạch trước khi chia tập. Dữ liệu nhiều hơn không đồng nghĩa có nhiều thông tin độc lập hơn.}{balance}
+
+\subsection{Độ dài và ngưỡng cắt chuỗi}
+Phần lớn câu ngắn, nhưng tồn tại đuôi rất dài. Với CBOW, p99 độ dài sau tách từ
+là khoảng 154 từ ở Base và 151 từ ở Augmented;
+với PhoBERT, p99 tương ứng khoảng 170 và 161 token.
+Chọn giới hạn 300 từ cho CBOW và 256 token (gồm special tokens) cho PhoBERT.
+Độ dài từ và độ dài BPE token là hai đơn vị khác nhau.
+
+\plate{eda_lengths_limits.png}{Độ dài và ảnh hưởng của cắt chuỗi.
+Hơn 99,5\% số câu không bị cắt, nhưng một số câu dài đóng góp lượng token đáng kể.}{lengths}
+
+\begin{table}[H]\centering\small
+\caption{Mức mất thông tin do cắt chuỗi trên dữ liệu EDA.}
+\begin{tabular}{llrrr}\toprule
+Dữ liệu & Embedder & Giới hạn & Câu bị cắt (\%) & Token mất (\%)\\\midrule
+Base & CBOW & 300 & 0,31 & 5,66\\
+Base & PhoBERT & 256 & 0,43 & 6,10\\
+Augmented & CBOW & 300 & 0,27 & 3,16\\
+Augmented & PhoBERT & 256 & 0,35 & 3,76\\\bottomrule
+\end{tabular}\end{table}
+Tỷ lệ câu bị cắt nhỏ không đồng nghĩa tổng thông tin mất đi không đáng kể.
+Nhóm giữ các câu dài trong thực nghiệm và công bố mức cắt thay vì loại chúng để cải thiện chỉ số.
+
+\subsection{Tín hiệu ngôn ngữ và quyết định tiền xử lý}
+Phủ định xuất hiện ở cả ba lớp; một câu có từ phủ định chưa chắc mang cảm xúc tiêu cực.
+Bigram giúp quan sát tổ hợp từ thay vì chỉ từ đơn.
+Cosine giữa biểu diễn lớp $-1$ và $0$ trong EDA khoảng 0,869,
+gợi ý vùng từ vựng giao thoa; đây không phải xác suất nhầm lẫn của mô hình.
+Augmented gần như không còn teencode/emoticon so với Base,
+cho thấy phiên bản tăng cường không chỉ thay đổi số lượng mà còn khác một số đặc điểm biểu đạt.
+
+\plate{eda_signals_ngrams.png}{Tín hiệu ngôn ngữ và n-gram phân biệt lớp.
+Sự khác biệt tín hiệu giữa Base và Augmented là lý do cần đánh giá trực tiếp lợi ích tăng cường.}{signals}
+
+\subsection{TF-IDF và khoảng trống từ vựng CBOW}
+Với giới hạn 20.000 đặc trưng, TF-IDF đạt độ phủ lượt từ khoảng 76,07\% ở Base
+và 78,52\% ở Augmented trong chẩn đoán EDA; vẫn có lần lượt 2 và 3 câu mất đặc trưng.
+Ma trận thưa được giữ nguyên khi đưa vào LinearSVC, không ép thành dense hoặc nén PCA/SVD.
+Coverage trong dữ liệu fit không bảo đảm tăng macro-F1 trên test.
+
+Khoảng 90,10\% câu Base và 88,64\% câu Augmented có từ nằm ngoài pretrained CBOW.
+Vocab riêng giới hạn 10.000 từ giúp giảm tỷ lệ câu có UNK trên dữ liệu EDA
+xuống 0\% và 0,54\%. Cần phân biệt: OOV pretrained nói về thiếu vector có sẵn;
+UNK nói về từ không nằm trong vocabulary của pipeline.
+Thêm từ vào vocab và khởi tạo vector mới không tạo ra tri thức pretrained cho từ đó.
+
+\plate{eda_feature_representations.png}{Chẩn đoán TF-IDF và CBOW.
+Vocab riêng giảm UNK trên tập khảo sát; kết quả này không đồng nghĩa test không còn OOV/UNK.}{representations}
+
+\section{Chuẩn bị dữ liệu và giao thức đánh giá}
+\subsection{Xử lý chung và xử lý theo embedder}
+Văn bản gốc được giữ để kiểm tra và phân tích lỗi.
+Xử lý chung gồm chuẩn Unicode NFC, thu gọn khoảng trắng và kiểm toán khóa văn bản.
+Không thay đồng loạt teencode/emoticon thành từ cảm xúc, không rút chữ kéo dài,
+không xóa toàn bộ số, phủ định hoặc ký hiệu.
+
+\begin{table}[H]\centering\small
+\caption{Tiền xử lý riêng cho từng biểu diễn.}
+\begin{tabularx}{\linewidth}{lY}\toprule
+Embedder & Cấu hình\\\midrule
+TF-IDF & Chữ thường; analyzer giữ một số emoticon; unigram và bigram;
+\texttt{min\_df=1}, \texttt{sublinear\_tf=True}, tối đa 20.000 đặc trưng sparse float32.\\
+CBOW & Chữ thường, PyVi tách từ; vocabulary fit riêng trên train, giới hạn 10.000;
+PAD=0, UNK=1; tối đa 300 từ. Vector CBOW pretrained được dùng khi có từ tương ứng;
+embedding được phép học tiếp và tách riêng giữa các lượt chạy.\\
+PhoBERT & Giữ hoa/thường; RDRSegmenter trước BPE tokenizer;
+giới hạn 256 token. Model card yêu cầu đầu vào đã tách từ \cite{phobertcard}.\\\bottomrule
+\end{tabularx}\end{table}
+
+Nhóm không áp dụng điền trung bình, chuẩn hóa z-score hoặc one-hot cho cột văn bản như dữ liệu bảng.
+Nhãn $-1,0,+1$ được ánh xạ sang $0,1,2$ khi dùng cross-entropy và đổi lại khi xuất dự đoán.
+Vocabulary/TF-IDF được fit riêng trên train của từng phiên bản,
+rồi mới transform validation và test.
+
+\subsection{Chia tập, bản sao và giới hạn lineage}
+Sau loại câu rỗng nếu có, giao test, mâu thuẫn nhãn và bản sao cùng khóa chuẩn hóa,
+tách 20\% stratified validation riêng cho Base và Augmented với seed 42.
+Notebook kiểm tra train không giao validation/test theo khóa văn bản thô và chuẩn hóa.
+Số lượng cụ thể ở Bảng~\ref{tab:data-size}; cả sáu cấu hình dùng chung 1.050 câu test.
+
+Lần chạy sử dụng chế độ \texttt{stratified\_validation\_no\_lineage} vì không có
+ánh xạ mỗi câu tăng cường về câu gốc. Vì thế, không thể bảo đảm mọi câu gần trùng
+hoặc câu tăng cường cùng nguồn đều ở cùng một split.
+Validation Base và Augmented cũng không phải cùng một tập câu.
+Đây là giới hạn khi diễn giải tác động của augmentation; không coi so sánh này
+là một thí nghiệm nhân quả đã cô lập mọi yếu tố.
+
+EDA đã khảo sát dữ liệu phát triển trước bước chia validation;
+các chẩn đoán EDA là căn cứ thiết kế quy tắc, còn validation dùng chọn epoch.
+Một thiết kế đánh giá chặt hơn có thể tách tập phát triển cho quyết định EDA
+hoặc dùng validation độc lập cùng lineage. Test hiện tại được giữ chung để đối chiếu kết quả cuối.
+
+\section{Mô hình và cấu hình huấn luyện}
+\subsection{TF-IDF + LinearSVC}
+Pipeline biến văn bản thành vector n-gram thưa rồi học siêu phẳng phân lớp bằng
+\texttt{LinearSVC(C=1.0, max\_iter=2000, random\_state=42)}.
+Mô hình fit một lần, không có epoch/early stopping tương đương mạng nơ-ron.
+Trọng số có thể dùng để xem đặc trưng liên quan tới điểm quyết định từng lớp;
+điểm SVC không phải xác suất đã hiệu chỉnh.
+
+\subsection{CBOW + CNN + BiLSTM}
+Chuỗi sau PyVi được ánh xạ qua embedding CBOW trainable;
+\texttt{Conv1d(128, kernel=3, padding=1)} với ReLU trích mẫu cục bộ,
+sau đó BiLSTM 64 chiều mỗi hướng tổng hợp thông tin hai chiều.
+Mean pooling theo độ dài thật, Dropout 0,5 và lớp tuyến tính ba đầu ra tạo logits.
+Masking và packing loại ảnh hưởng của padding lên phần tổng hợp chuỗi.
+
+Embedding được clone độc lập cho từng lượt, tránh việc model chạy sau
+vô tình dùng embedding đã được model chạy trước cập nhật.
+Huấn luyện bằng Adam, learning rate $10^{-3}$, weight decay $10^{-5}$,
+batch 64, tối đa 15 epoch, patience 4.
+Từ ngoài pretrained có vector được khởi tạo trong pipeline và học từ dữ liệu train;
+việc có nhiều từ như vậy là một giới hạn về biểu diễn ban đầu.
+
+\subsection{PhoBERT-base-v2}
+PhoBERT là mô hình ngôn ngữ pretrained dành cho tiếng Việt \cite{phobert}.
+Thực nghiệm nạp \texttt{vinai/phobert-base-v2} và head phân loại ba nhãn.
+Model card của phiên bản này ghi giới hạn 256 token và khoảng 135 triệu tham số
+\cite{phobertcard}; model phân loại thực tế có 135.000.579 tham số.
+
+Dùng AdamW, learning rate $2\times10^{-5}$, weight decay 0,01,
+batch 8 và gradient accumulation 4 (effective batch 32 ở batch đầy đủ),
+tối đa 6 epoch, patience 2. Scheduler cosine có warmup,
+AMP trên GPU và gradient clipping 1,0.
+Tất cả mạng dùng cross-entropy; checkpoint chọn theo validation macro-F1.
+
+\subsection{Độ đo và cách ghi thời gian}
+\metricsdefinition
+Ở đây $K=3$. Vì test có 350 mẫu/lớp, accuracy bằng macro-recall
+và weighted-F1 bằng macro-F1 trong các kết quả hiện tại.
+
+Thời gian train tính từ fit bộ xử lý, khởi tạo model đến hết train/validation;
+không gồm nạp CBOW chung hoặc suy luận test. Lượt đầu có thể bao gồm tải pretrained.
+Thời gian test là thời gian ghi nhận trên cả 1.050 mẫu trong môi trường lần chạy,
+không phải latency ổn định của một dịch vụ triển khai.
+
+\section{Kết quả và phân tích}
+\subsection{Checkpoint và đường học}
+\input{tables/text-checkpoints.tex}
+Hai cấu hình PhoBERT đều chọn epoch 5; CNN + BiLSTM chọn epoch 5 trên Base
+và epoch 13 trên Augmented. Đường học được vẽ từ epoch thực đã chạy,
+không suy diễn thêm cho LinearSVC.
+
+\plate{cbow-cnn-bilstm-base-learning.png}{CBOW + CNN + BiLSTM trên Base:
+checkpoint được chọn bằng validation macro-F1 tại epoch 5.}{cbow-base}
+\plate{cbow-cnn-bilstm-augmented-learning.png}{CBOW + CNN + BiLSTM trên Augmented:
+checkpoint epoch 13. Tăng số epoch tốt nhất không bảo đảm tăng chất lượng trên test.}{cbow-aug}
+\plate{phobert-base-v2-base-learning.png}{PhoBERT Base:
+checkpoint epoch 5; đối chiếu train và validation để theo dõi khái quát hóa.}{phobert-base}
+\plate{phobert-base-v2-augmented-learning.png}{PhoBERT Augmented:
+checkpoint epoch 5; kết luận cuối vẫn dựa trên test chung sau chọn checkpoint.}{phobert-aug}
+
+\subsection{So sánh sáu cấu hình trên cùng test}
+\input{tables/text-test.tex}
+PhoBERT Base dẫn đầu, đạt accuracy 78,48\% và macro-F1 78,44\%.
+So với TF-IDF + LinearSVC Base, macro-F1 tăng 9,07 điểm phần trăm;
+so với CBOW + CNN + BiLSTM Base, tăng 11,15 điểm.
+Trên Base, số câu sai lần lượt là 226 với PhoBERT, 322 với SVC và 344 với CNN + BiLSTM.
+Kết quả cho thấy lợi ích của pipeline PhoBERT trong cấu hình và dữ liệu đang xét,
+không chứng minh mọi Transformer luôn tốt hơn mọi mạng tuần tự.
+
+\plate{model-comparison.png}{Macro-F1 của đủ sáu cấu hình trên test chung.
+PhoBERT đạt cao nhất ở cả Base lẫn Augmented.}{comparison}
+\input{tables/text-cost.tex}
+LinearSVC có thời gian fit ghi nhận dưới khoảng 1,1 giây,
+trong khi PhoBERT cần khoảng 365--706 giây theo định nghĩa đo ở Mục 4.
+CNN + BiLSTM mất khoảng 35--97 giây nhưng chưa vượt baseline SVC trong lần chạy này.
+Nếu ưu tiên chất lượng trong thực nghiệm hiện tại, PhoBERT Base là ứng viên tốt nhất;
+baseline SVC vẫn hữu ích khi cần cấu hình nhẹ và chi phí fit thấp.
+
+\subsection{Tác động của dữ liệu Augmented}
+\input{tables/text-delta.tex}
+Macro-F1 giảm ở cả ba pipeline: 0,85 điểm với SVC, 1,36 điểm với CNN + BiLSTM
+và 0,40 điểm với PhoBERT khi tính từ số liệu chưa làm tròn.
+Do đó, dữ liệu tăng cường hiện có chưa mang lại cải thiện trên test chung.
+
+Những khả năng cần kiểm tra gồm thay đổi phân phối biểu đạt, chất lượng nhãn
+và mối liên hệ giữa câu tăng cường với câu gốc.
+EDA cho thấy khác biệt tín hiệu ngôn ngữ, nhưng chưa có ablation hoặc lineage để xác định nguyên nhân giảm F1.
+Không suy rộng kết quả một seed thành kết luận rằng augmentation nói chung không có ích.
+
+\subsection{Ma trận nhầm lẫn và chất lượng từng lớp}
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth,height=0.68\textheight,keepaspectratio]{figures/confusion-matrices.png}
+\caption{Ma trận nhầm lẫn của sáu cấu hình: hàng là nhãn thật, cột là dự đoán;
+thứ tự nhãn $-1,0,+1$. Mỗi hàng có support 350.}\label{fig:confusion}
+\end{figure}
+\input{tables/text-classes.tex}
+Với PhoBERT Base, F1 lớp trung lập là 73,16\%, thấp hơn tiêu cực (78,74\%)
+và tích cực (83,43\%). Trong 350 câu tiêu cực, 62 câu bị dự đoán trung lập;
+trong 350 câu trung lập, 44 câu bị dự đoán tiêu cực và 47 câu bị dự đoán tích cực.
+Ranh giới trung lập với các câu pha trộn khen/chê là vùng cần kiểm tra thêm.
+
+Ở PhoBERT Augmented, recall trung lập giảm từ 74,00\% xuống 68,86\%,
+trong khi recall tiêu cực tăng từ 75,14\% lên 78,86\%.
+Một thay đổi có thể cải thiện lớp này và làm kém lớp khác; macro-F1 tổng hợp cho biết
+mức cân bằng giữa các lớp chưa được cải thiện.
+
+\subsection{Ví dụ lỗi và giải thích dự đoán}
+PhoBERT Augmented dự đoán sai 229/1.050 câu; ba ví dụ từ bảng dự đoán lưu sẵn:
+\begin{description}
+\item[\texttt{test-10}, thật $-1$, đoán $0$:] ``Rất đẹp, nhưng phù hợp với đeo cổ chân người Việt hơn.''
+Từ khen đầu câu đi kèm hàm ý chê ở vế sau; chỉ nhìn từ cảm xúc riêng lẻ có thể bỏ lỡ ý toàn câu.
+\item[\texttt{test-1002}, thật $0$, đoán $+1$:] ``Trải nghiệm cá nhân thôi, nói chung thấy con Obi khá được,
+camera cũng khá tốt, mấy tính năng thú vị khá hay. Nhưng mà nếu cài nhiều ứng dụng nặng quá thì hơi lag''.
+Nội dung có cả đánh giá tích cực và điều kiện hạn chế; đây là ví dụ cảm xúc pha trộn.
+\item[\texttt{test-1011}, thật $0$, đoán $-1$:] ``năm 2016 rồi mà còn có ng định mua cái kiểu ntn nữa thì bó tay. lại còn singapore nữa''.
+Sắc thái bề mặt và nhãn trong dữ liệu khác nhau; cần rà soát hướng dẫn gán nhãn trước khi kết luận nhãn sai.
+\end{description}
+Các giải thích trên là diễn giải định tính của người đọc.
+Ba ví dụ được chọn để minh họa kiểu lỗi, không ước lượng tỷ lệ lỗi theo hiện tượng ngôn ngữ.
+
+\plate{svc-weights.png}{Những đặc trưng có trọng số dương cao của LinearSVC Augmented
+theo từng lớp. Trọng số mô tả điểm quyết định, không phải xác suất hoặc quan hệ nhân quả.}{svc}
+Với PhoBERT, notebook bỏ lần lượt từng từ trong một số câu ngắn được chọn xác định,
+đo mức giảm xác suất của lớp dự đoán ban đầu.
+Giá trị dương nghĩa từ đó đang hỗ trợ lớp được đo trong phép thử xóa từ;
+xóa từ cũng làm đổi ngữ cảnh, nên không thể coi đóng góp này là bất biến hoặc nhân quả.
+Hai hình minh họa được giữ trong gói nguồn ở độ phân giải gốc
+\path{figures/phobert-test-10.png} và \path{figures/phobert-test-1002.png}.
+\plate{phobert-test-10.png}{Phép thử xóa từng từ với PhoBERT Augmented trên
+\texttt{test-10}. Đồ thị đo mức thay đổi xác suất của lớp dự đoán ban đầu;
+giá trị dương thể hiện hỗ trợ lớp đó trong phép thử này.}{deletion}
+
+\section{Tổng kết và hướng mở rộng}
+PhoBERT-base-v2 trên Base đạt macro-F1 cao nhất 78,44\% và accuracy 78,48\%.
+LinearSVC là baseline nhanh, đạt macro-F1 69,38\%; CNN + BiLSTM Base đạt 67,29\%.
+Phiên bản Augmented chưa cải thiện kết quả của bất kỳ pipeline nào trên test chung.
+Phát hiện này trả lời trực tiếp câu hỏi thực nghiệm về lợi ích dữ liệu tăng cường hiện có.
+
+Giới hạn gồm một seed, chưa báo khoảng tin cậy, thiếu lineage,
+validation khác nhau giữa Base/Augmented, đuôi câu dài bị cắt và OOV pretrained CBOW.
+EDA trên dữ liệu phát triển trước chia validation cũng cần được cân nhắc khi đánh giá mức độc lập.
+Các kết quả mô tả pipeline hiện tại, không cô lập đóng góp của từng quyết định tiền xử lý hoặc kiến trúc.
+
+Hướng tiếp theo là bổ sung lineage để group split theo câu gốc,
+thực hiện nhiều seed, kiểm tra nhãn ở vùng trung lập, và ablation từng quy tắc xử lý/tăng cường.
+Chỉ áp dụng chiến lược tăng cường mới sau khi so sánh trên validation độc lập;
+không tiếp tục điều chỉnh dựa trên cùng test để làm đẹp kết quả.
+Những nội dung này là đề xuất nghiên cứu tiếp theo, chưa phải kết quả đã thực hiện.
+
+\section{Nguồn kết quả và khả năng tái lập}
+Notebook EDA: \path{ipynb/text/sentimentanalysis_eda.ipynb};
+notebook huấn luyện: \path{ipynb/text/sentimentanalysis.ipynb}.
+Nguồn hình EDA và bảng chẩn đoán là
+\path{pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/};
+nguồn kết quả mô hình là
+\path{pages/assets/vlsp-sentiment/oxford/20261123T082052Z/}.
+Gói nguồn chứa CSV tổng hợp, từng lớp, kiểm toán và metadata trong \path{evidence/};
+\path{evidence/provenance.json} lưu đường dẫn và SHA-256 bản sao.
+
+Tái lập cần dữ liệu Kaggle v5, file CBOW, PyVi, Java/VnCoreNLP,
+Transformers và pretrained PhoBERT; EDA dùng CPU, huấn luyện dùng T4.
+Đặt seed 42, giữ giới hạn chuỗi và cấu hình như báo cáo, chạy EDA trước rồi notebook chính.
+Output lưu trong kho ghi nhận lần chạy ngày 23/11/2026.
+Việc biên soạn chỉ đối chiếu bằng chứng đã lưu; chưa xác nhận mới quyền truy cập Colab công khai
+hoặc một phiên Run all hiện tại.
+
+Thông tin đóng góp được công bố: Phạm Duy Anh (2310139) phụ trách chính Text và Image;
+Nguyễn Phan Tuấn Duy (2310491) phụ trách chính Tabular và Text.
+Báo cáo này trình bày phần Text của nhóm SlightSeek, không tự gán tỷ lệ đóng góp chưa được xác nhận.
+
+\begin{thebibliography}{9}
+\bibitem{dataset} \textit{VLSP Sentiment Dataset}. Kaggle, bản phân phối
+\texttt{anhphmduy/vlsp-sentiment-dataset}, phiên bản 5 dùng trong thực nghiệm.
+\url{https://www.kaggle.com/datasets/anhphmduy/vlsp-sentiment-dataset}.
+\bibitem{phobert} D. Q. Nguyen và A. T. Nguyen.
+\textit{PhoBERT: Pre-trained language models for Vietnamese}.
+Findings of EMNLP, 2020, tr. 1037--1042.
+\url{https://aclanthology.org/2020.findings-emnlp.92/}.
+\bibitem{phobertcard} VinAI Research. \textit{vinai/phobert-base-v2: Model card}.
+\url{https://huggingface.co/vinai/phobert-base-v2}.
+\end{thebibliography}
+\end{document}

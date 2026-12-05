@@ -40,9 +40,15 @@ The redesign adapted the original static course portfolio into a Vietnamese acad
 - The three notebook downloads are tracked and match their corresponding source notebook bytes under `ipynb/` in this checkout. This comparison does not verify access to the Colab copies, their execution, or scientific reproducibility.
 - The four pages retain the expected figure and table counts, and all 147 local references resolve to tracked files. The documented loopback preview served all four pages. The shared-layout build and check, JavaScript syntax check, and whitespace check passed against current source.
 
+### PDF report integration (5 December 2026)
+
+- Added the Image, Text and Tabular PDFs under `pages/reports/`; each report has relative open/download links and a native HTML PDF preview with fallback content. Homepage statuses now record PDF availability while videos remain pending.
+- Verified 204 local references and fragments, exact PDF copies, unchanged academic article content, and preserved shared markers. Shared-layout, JavaScript syntax and whitespace checks passed.
+- Chromium headless passed 18 viewport/theme combinations, keyboard activation, PDF HTTP/download checks, print hiding of the embedded viewer, and three no-JavaScript checks. This browser uses the embedded object's fallback; native PDF viewer rendering and public deployment were not verified.
+
 ## Remaining limitations
 
 - Live Pages configuration, GitHub Actions execution for the intended release revision, and public deployment were not verified here. The workflow targets matching changes on `main` and supports manual dispatch.
-- Public Colab sharing and **Run all** still need independent verification. PDF and YouTube links remain pending for each report. The homepage completion note still labels the Text notebook as Kaggle while the Text resource panel points to Colab. [Course requirements](../requirements.md)
+- Public Colab sharing and **Run all** still need independent verification. The three PDF reports are now included under `pages/reports/`, with inline previews and download links; public deployment has not been verified. YouTube links remain pending. The homepage completion note still labels the Text notebook as Kaggle while the Text resource panel points to Colab. [Course requirements](../requirements.md)
 - Cross-browser and screen-reader coverage, page-by-page PDF review, and the validation of external resources beyond those verified in the Phase 6 record remain open.
 - The [original frontend analysis](FRONTEND_ANALYSIS.md) and [legacy handoff](../AGENT.md) describe earlier states, including the old bilingual interface and incomplete Tabular report. Use the [content editing guide](CONTENT_EDITING_GUIDE.md) for current maintenance instructions.

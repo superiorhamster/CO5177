@@ -1,0 +1,238 @@
+\documentclass[a4paper,11pt]{article}
+\newcommand{\ReportKind}{Image}
+\newcommand{\ReportTitle}{Phân loại ảnh cảnh Intel}
+\newcommand{\ReportSubtitle}{So sánh MobileNetV3-Small và ViT-B/16\\bằng transfer learning}
+\input{report-style.tex}
+\begin{document}
+\hypersetup{pageanchor=false}
+\reportcover
+\pagestyle{empty}
+\tableofcontents
+\clearpage
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\section{Mô tả bài toán và tập dữ liệu}
+\subsection{Mục tiêu và phạm vi thực nghiệm}
+Bài toán đặt ra là dự đoán một trong sáu loại cảnh từ một ảnh màu:
+\textit{buildings, forest, glacier, mountain, sea, street}.
+Báo cáo so sánh hai mô hình pretrained ImageNet, MobileNetV3-Small và ViT-B/16,
+trên cùng cách làm sạch và cùng train/validation/test.
+Ba câu hỏi được khảo sát là: fine-tuning có cải thiện so với chỉ học classifier;
+kiến trúc nào đạt chất lượng phân loại cao hơn; và sai sót tập trung ở những lớp nào.
+
+Toàn bộ kết quả định lượng lấy từ lần chạy đầy đủ có mã
+\texttt{20261120T092606Z}, seed 42, GPU Tesla T4, được lưu trong kho dự án.
+Đây là phân tích kết quả đã ghi nhận, không phải một lần huấn luyện mới trong quá trình viết báo cáo.
+
+\subsection{Nguồn và quy mô}
+Nguồn là Intel Image Classification trên Kaggle, phiên bản 2
+\cite{intel}. Dữ liệu gốc có 14.034 ảnh train và 3.000 ảnh test có nhãn,
+tổng cộng 17.034 ảnh. Thư mục ảnh chưa gán nhãn \texttt{seg\_pred}
+không tham gia đánh giá có giám sát. Nhãn lấy từ thư mục lớp của ảnh;
+không có annotation detection hoặc segmentation.
+
+\input{tables/image-counts.tex}
+Các lớp có quy mô tương đối gần nhau; trong train gốc, lớp lớn nhất
+\textit{mountain} có 2.512 ảnh, lớp nhỏ nhất \textit{buildings} có 2.191 ảnh,
+tỷ lệ khoảng 1,15. Nhóm vẫn dùng macro-F1 làm tiêu chí chọn checkpoint
+để mỗi lớp có trọng số ngang nhau.
+
+\plate[0.82]{eda-samples.png}{Ảnh mẫu từ train gốc của sáu lớp.
+Glacier và mountain có nội dung địa hình giao thoa; buildings và street có thể cùng chứa công trình.}{samples}
+
+\section{Phân tích khám phá dữ liệu}
+\subsection{Kích thước, tỷ lệ khung hình và chất lượng ảnh}
+Trung vị cạnh ngắn là 150 pixel ở cả train và test.
+Có 26/14.034 ảnh train (0,19\%) và 4/3.000 ảnh test (0,13\%)
+có cạnh ngắn dưới 128 pixel; cạnh ngắn nhỏ nhất lần lượt là 76 và 72 pixel.
+Vì vậy, dữ liệu đáp ứng quy mô bài tập và phần lớn ảnh đáp ứng khuyến nghị độ phân giải.
+Resize lên 224 pixel giúp tương thích pretrained weights, không bổ sung chi tiết đã thiếu.
+
+\plate{eda-geometry.png}{Phân phối hình học ảnh gốc.
+Cạnh ngắn tập trung quanh 150 pixel; một số ảnh nhỏ cần resize để vào mô hình.}{geometry}
+\plate{eda-quality.png}{Phân phối độ sáng, tương phản và Laplacian variance.
+Các đại lượng là chỉ báo để kiểm tra nội dung, không tự động xác định ảnh lỗi.}{quality}
+
+Ảnh ít cạnh hoặc tối có thể là cảnh biển, băng tuyết hay cảnh chụp trong điều kiện ánh sáng thấp hợp lệ.
+Do đó, pipeline không loại ảnh chỉ vì nằm ở đuôi phân phối độ sáng hoặc độ sắc nét.
+Quyết định loại ảnh dựa vào tính hợp lệ khi đọc và kiểm toán trùng lặp, mâu thuẫn nhãn.
+
+\subsection{Trùng lặp và rủi ro rò rỉ dữ liệu}
+Pipeline băm nội dung pixel RGB để phát hiện các ảnh trùng chính xác.
+Từ train gốc, loại 20 ảnh thuộc nhóm ảnh có nhãn mâu thuẫn,
+3 ảnh trùng test và 5 bản sao cùng nhãn, tổng cộng 28 ảnh.
+Phần phát triển còn $14.034-28=14.006$ ảnh.
+Test giữ 3.000 ảnh hợp lệ. Phương pháp này không phát hiện đầy đủ ảnh gần trùng,
+chẳng hạn cùng cảnh chụp với góc nhìn hoặc độ nén khác.
+
+\plate{eda-class-counts.png}{Số ảnh theo lớp trước và sau làm sạch, chia tập.
+Các lớp vẫn tương đối cân bằng sau khi loại 28 ảnh train.}{counts}
+
+\section{Chuẩn bị dữ liệu}
+\subsection{Chia tập và mã hóa nhãn}
+Từ 14.006 ảnh phát triển, chia stratified theo nhãn với seed 42:
+11.204 ảnh train (80\%) và 2.802 ảnh validation (20\%).
+Test gốc gồm 3.000 ảnh được giữ riêng.
+Hai mô hình sử dụng cùng manifest để tránh chênh lệch do cách chia dữ liệu.
+Nhãn sáu lớp được mã hóa thành số nguyên theo thứ tự lớp thống nhất;
+loss dùng chỉ số lớp thay vì one-hot.
+
+Kiểm tra giao hash giữa các tập giúp loại rò rỉ do bản sao chính xác.
+Validation dùng chọn epoch/checkpoint; test chỉ dùng để đánh giá sau khi hoàn tất lựa chọn.
+Kết quả không chứng minh đã loại hết rò rỉ do gần trùng hoặc cùng nguồn chụp.
+
+\subsection{Transform và augmentation}
+\begin{table}[H]\centering\small
+\caption{Biến đổi đầu vào và mục đích.}
+\begin{tabularx}{\linewidth}{lYY}\toprule
+Tập & Biến đổi & Mục đích\\\midrule
+Train & RandomResizedCrop 224, scale 0,8--1,0; lật ngang với xác suất 0,5; ColorJitter nhẹ; chuẩn hóa ImageNet.
+& Tăng đa dạng vị trí, hướng và ánh sáng mà vẫn giữ ngữ nghĩa lớp cảnh.\\
+Validation/Test & Resize và center crop 224 theo transform của từng pretrained weight; chuẩn hóa ImageNet.
+& Đánh giá xác định, không dùng biến đổi ngẫu nhiên.\\\bottomrule
+\end{tabularx}\end{table}
+ColorJitter sử dụng brightness 0,15; contrast 0,15; saturation 0,10; hue 0,02.
+Ảnh đầu vào được chuyển RGB. Các thống kê chuẩn hóa lấy từ pretrained weights;
+không ước lượng lại trên test. Center crop có thể bỏ nội dung ở rìa ảnh,
+nên phân tích lỗi cần xem đúng crop mà mô hình nhận.
+
+\plate[0.80]{eda-transforms.png}{Ví dụ ảnh gốc và đầu vào sau transform.
+Crop tạo khác biệt về vùng nội dung; augmentation chỉ áp dụng khi huấn luyện.}{transforms}
+
+\section{Mô hình và giao thức huấn luyện}
+\subsection{Hai kiến trúc pretrained}
+MobileNetV3 là họ mạng tích chập hướng tới hiệu quả tính toán \cite{mobilenet}.
+Trong thực nghiệm, \texttt{mobilenet\_v3\_small} có classifier cuối được thay
+bằng lớp tuyến tính sáu đầu ra. Tổng số tham số sau thay head là 1.524.006.
+
+ViT biểu diễn ảnh thành chuỗi patch để xử lý bằng Transformer \cite{vit}.
+\texttt{vit\_b\_16} dùng patch $16\times16$; ảnh $224\times224$ tạo lưới
+$14\times14$ patch. Head cuối được thay bằng sáu đầu ra, tổng cộng 85.803.270 tham số.
+Cả hai sử dụng \texttt{IMAGENET1K\_V1} của torchvision.
+
+\subsection{Huấn luyện hai giai đoạn}
+\begin{enumerate}
+\item \textbf{Chỉ học classifier:} đóng băng backbone, giữ backbone ở chế độ eval
+để không cập nhật các thống kê BatchNorm; học head trong 3 epoch, learning rate $10^{-3}$.
+\item \textbf{Fine-tuning:} khởi đầu từ checkpoint head tốt nhất, mở toàn bộ backbone;
+learning rate backbone $10^{-5}$ và head $10^{-4}$; tối đa 15 epoch,
+early stopping với patience 4 theo validation macro-F1.
+\end{enumerate}
+Optimizer AdamW, weight decay $10^{-4}$, cross-entropy loss,
+batch 16 và tích lũy gradient 2 bước, tương đương effective batch 32 ở các batch đầy đủ.
+Dùng hai worker và AMP trên CUDA. Mỗi mô hình được khởi tạo, huấn luyện riêng để quản lý bộ nhớ GPU.
+Đây là mở toàn bộ backbone với learning rate nhỏ; không phải chỉ mở vài tầng cuối.
+
+Checkpoint tốt nhất giữa hai giai đoạn được chọn bằng validation macro-F1;
+nếu bằng điểm thì ưu tiên head. Epoch trong Bảng~\ref{tab:image-stages}
+được đếm riêng cho từng giai đoạn. Checkpoint và lựa chọn mô hình không dựa trên test.
+
+\input{tables/image-stages.tex}
+Fine-tuning làm validation macro-F1 tăng 0,66 điểm phần trăm với MobileNetV3-Small
+và 1,61 điểm với ViT-B/16. Cả hai checkpoint cuối đều đến từ fine-tuning.
+Đây là đối chiếu nội bộ của lần chạy seed 42, chưa đo độ ổn định qua nhiều seed.
+
+\subsection{Độ đo đánh giá}
+\metricsdefinition
+Với bài toán này $K=6$. Ngoài chất lượng dự đoán, số tham số và thời gian train
+được báo cáo để mô tả chi phí của từng lựa chọn.
+
+\section{Kết quả và phân tích}
+\subsection{Đường học và khả năng khái quát hóa}
+\plate{mobilenet_v3_small_learning_curves.png}{Đường học MobileNetV3-Small.
+Vạch đứt đánh dấu chuyển sang fine-tuning; checkpoint được chọn bằng validation macro-F1.}{mobile-learning}
+\plate{vit_b_16_learning_curves.png}{Đường học ViT-B/16.
+Train tiếp tục cải thiện mạnh; validation là căn cứ chọn checkpoint thay cho train loss.}{vit-learning}
+\input{tables/image-splits.tex}
+Khoảng cách macro-F1 train--validation của MobileNetV3-Small là 2,27 điểm phần trăm,
+của ViT-B/16 là 4,84 điểm. ViT gần như khớp train nhưng vẫn có lỗi trên validation/test;
+đây là dấu hiệu cần theo dõi mức khái quát hóa, không đủ để kết luận về mọi cấu hình ViT.
+
+\subsection{So sánh trên cùng test và chi phí}
+\input{tables/image-test.tex}
+\input{tables/image-cost.tex}
+ViT-B/16 đạt accuracy 94,50\%, cao hơn MobileNetV3-Small 2,13 điểm phần trăm;
+macro-F1 cao hơn 2,09 điểm phần trăm khi tính từ giá trị chưa làm tròn.
+Số lỗi giảm từ 229 xuống 165, tương đương giảm 64 lỗi (27,95\% số lỗi của MobileNet).
+Đổi lại, ViT có khoảng 56,30 lần số tham số và thời gian train ghi nhận khoảng 1,39 lần.
+Thời gian này không phải phép đo latency triển khai; số tham số nhỏ cũng không tự chứng minh tốc độ suy luận.
+
+Loss test của ViT (0,2430) lớn hơn MobileNet (0,2161) dù accuracy/F1 tốt hơn.
+Cross-entropy nhạy với xác suất của các lỗi tự tin, còn accuracy/F1 chỉ dùng nhãn dự đoán.
+Vì vậy, thứ hạng theo hai nhóm độ đo có thể khác nhau; báo cáo chưa có thí nghiệm calibration
+để quy kết nguyên nhân cụ thể.
+
+\plate{model_comparison.png}{Các test metrics của hai checkpoint đã chọn.
+ViT-B/16 dẫn đầu các độ đo phân loại chính trong lần chạy được báo cáo.}{comparison}
+
+\subsection{Kết quả từng lớp và ma trận nhầm lẫn}
+\input{tables/image-classes.tex}
+Forest là lớp dễ nhất cho cả hai mô hình, F1 lần lượt 98,42\% và 99,89\%.
+Hai lớp glacier và mountain khó hơn, phù hợp với sự giao thoa về địa hình quan sát ở ảnh mẫu.
+Glacier tăng F1 từ 86,54\% lên 90,61\% với ViT-B/16.
+
+\plate{mobilenet_v3_small_confusion.png}{Ma trận nhầm lẫn MobileNetV3-Small:
+hàng là lớp thật, cột là dự đoán. Glacier bị dự đoán thành mountain nhiều nhất: 58/553 ảnh (10,49\%).}{mobile-confusion}
+\plate{vit_b_16_confusion.png}{Ma trận nhầm lẫn ViT-B/16 trên cùng test.
+Glacier sang mountain vẫn là cặp nhầm nhiều nhất: 51/553 ảnh (9,22\%).}{vit-confusion}
+
+\subsection{Ảnh dự đoán sai và giải thích mô hình}
+\plate[0.89]{vit_b_16_errors.png}{Các ảnh sai tự tin nhất của ViT-B/16,
+hiển thị đúng crop mô hình nhận. Những ví dụ được chọn theo độ tự tin không đại diện tần suất lỗi toàn test.}{errors}
+Các ảnh địa hình tuyết, núi đá hoặc đường phố có nhiều công trình cho thấy
+ranh giới lớp cảnh có thể không tách biệt hoàn toàn theo thị giác.
+Đây là hướng diễn giải từ nội dung ảnh và cặp nhầm, không phải kết luận đã kiểm định về nguyên nhân lỗi.
+Kiểm tra crop trước khi quy lỗi cho backbone giúp phân biệt mất nội dung đầu vào
+với hạn chế phân biệt đặc trưng.
+
+Notebook còn dùng Grad-CAM tại \texttt{features[-1]} của MobileNetV3-Small,
+nhắm lớp được dự đoán và chồng bản đồ lên crop $224\times224$.
+Bản đồ biểu diễn vùng kích hoạt liên quan tới điểm lớp trong mô hình hiện tại;
+không chứng minh quan hệ nhân quả hoặc xác nhận nhãn đúng. Trọng số mô hình giữ nguyên sau bước giải thích.
+Hình Grad-CAM gốc được cung cấp trong gói nguồn tại
+\path{figures/mobilenet_v3_small_gradcam.png} để xem ở độ phân giải đầy đủ.
+
+\section{Tổng kết và hướng mở rộng}
+Trên 3.000 ảnh test của lần chạy seed 42, ViT-B/16 đạt macro-F1 94,63\%
+và accuracy 94,50\%, tốt hơn MobileNetV3-Small (92,53\% và 92,37\%).
+Fine-tuning giúp cả hai cải thiện validation macro-F1 so với chỉ học head.
+MobileNetV3-Small vẫn là lựa chọn gọn hơn về tham số khi chấp nhận mức giảm chất lượng ghi nhận.
+
+Các giới hạn chính gồm một seed, chưa có khoảng tin cậy, hash pixel chỉ phát hiện trùng chính xác,
+và crop có thể mất ngữ cảnh. Thực nghiệm chưa đối chiếu classifier nông trên vector pretrained
+và chưa đo tốc độ trên thiết bị đích. Vì vậy, chưa kết luận kiến trúc nào tối ưu cho mọi bối cảnh triển khai.
+
+Hướng tiếp theo là chạy nhiều seed; kiểm tra gần trùng bằng perceptual hash kết hợp xem tay;
+đối chiếu crop/augmentation trên validation; và bổ sung baseline classifier nông trên đặc trưng pretrained.
+Các hướng này là đề xuất, chưa được tính là kết quả đã thực hiện.
+
+\section{Nguồn kết quả và khả năng tái lập}
+Notebook nguồn là \path{ipynb/image/intel_image_classification_trained.ipynb}.
+Các bảng và hình trong báo cáo sử dụng trực tiếp kết quả của thư mục
+\path{pages/assets/intel-image/oxford/20261120T092606Z/}.
+Gói LaTeX chứa bản sao CSV metrics, cấu hình và metadata trong \path{evidence/};
+\path{evidence/provenance.json} ghi đường dẫn gốc và SHA-256 từng bản sao.
+Mọi bảng số liệu được sinh từ CSV hoặc training summary của đúng lần chạy này.
+
+Để tái lập, cần nạp Intel v2 và pretrained weights, đặt seed 42, cấu hình batch/epoch
+như Mục 4 và chạy notebook trên runtime GPU T4 có kết nối mạng.
+Log lưu trong kho ghi nhận một lần chạy đầy đủ ngày 20/11/2026.
+Việc biên soạn báo cáo chỉ kiểm tra bằng chứng đã lưu; không xác nhận mới quyền truy cập Colab công khai
+hoặc khả năng Run all trên một phiên Colab hiện tại.
+
+Thông tin đóng góp hiện được công bố: Phạm Duy Anh phụ trách chính Text và Image;
+Nguyễn Phan Tuấn Duy phụ trách chính Tabular và Text. Báo cáo này thuộc phần Image của nhóm SlightSeek.
+
+\begin{thebibliography}{9}
+\bibitem{intel} Puneet Bansal. \textit{Intel Image Classification}. Kaggle,
+phiên bản 2 được dùng trong thực nghiệm.
+\url{https://www.kaggle.com/datasets/puneet6060/intel-image-classification}.
+\bibitem{mobilenet} A. Howard và cộng sự. \textit{Searching for MobileNetV3}.
+ICCV, 2019. \url{https://arxiv.org/abs/1905.02244}.
+\bibitem{vit} A. Dosovitskiy và cộng sự. \textit{An Image is Worth 16x16 Words:
+Transformers for Image Recognition at Scale}. ICLR, 2021.
+\url{https://arxiv.org/abs/2010.11929}.
+\end{thebibliography}
+\end{document}

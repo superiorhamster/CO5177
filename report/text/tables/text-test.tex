@@ -1,0 +1,13 @@
+\begin{table}[H]
+\centering\small
+\caption{Sáu cấu hình trên cùng 1.050 câu test; các độ đo tính theo phần trăm.}\label{tab:text-test}
+\begin{tabular}{llrrrr}\toprule
+Mô hình & Dữ liệu & Acc. & P macro & R macro & F1 macro \\\midrule
+TF-IDF + SVC & Base & 69.33 & 69.45 & 69.33 & 69.38 \\
+TF-IDF + SVC & Augmented & 68.57 & 68.51 & 68.57 & 68.53 \\
+CBOW + CNN + BiLSTM & Base & 67.24 & 67.41 & 67.24 & 67.29 \\
+CBOW + CNN + BiLSTM & Augmented & 66.00 & 65.96 & 66.00 & 65.93 \\
+PhoBERT-base-v2 & Base & 78.48 & 78.60 & 78.48 & 78.44 \\
+PhoBERT-base-v2 & Augmented & 78.19 & 78.03 & 78.19 & 78.04 \\
+\bottomrule\end{tabular}
+\end{table}
