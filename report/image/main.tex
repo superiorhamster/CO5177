@@ -23,8 +23,24 @@ Ba câu hỏi được khảo sát là: fine-tuning có cải thiện so với c
 kiến trúc nào đạt chất lượng phân loại cao hơn; và sai sót tập trung ở những lớp nào.
 
 Toàn bộ kết quả định lượng lấy từ lần chạy đầy đủ có mã
-\texttt{20261120T092606Z}, seed 42, GPU Tesla T4, được lưu trong kho dự án.
-Đây là phân tích kết quả đã ghi nhận, không phải một lần huấn luyện mới trong quá trình viết báo cáo.
+\texttt{20261209T125454Z}, seed 42, GPU Tesla T4, thực thi ngày 09/12/2026 trong kernel mới.
+Quá trình biên soạn báo cáo sử dụng artifacts của lượt full này, không huấn luyện thêm để sửa số liệu.
+
+\subsection{Tổ chức notebook EDA và train + eval}
+Image được tách thành EDA chạy CPU và train + eval chạy T4.
+EDA sở hữu thống kê dữ liệu, bảy biểu đồ khảo sát và khuyến nghị tiền xử lý;
+train + eval giữ đường học, checkpoint, metrics, lỗi và Grad-CAM vì các nội dung này cần mô hình đã học.
+Hai file tự nạp và chuẩn bị dữ liệu, không phụ thuộc biến trong kernel của nhau.
+Cùng version 2, seed 42 và quy tắc làm sạch/chia tập tạo ra manifest khớp hoàn toàn.
+Việc lặp phần chuẩn bị tối thiểu đổi lấy khả năng chạy từng notebook độc lập;
+train không tính lại toàn bộ thống kê brightness, contrast hay Laplacian của EDA.
+
+Markdown giải thích trước code, import và cấu hình nằm ở đầu bài, các bước thao tác
+được chia theo nhiệm vụ. Để chỉ cần tải một file lên Colab, hàm hỗ trợ vẫn ở trong notebook.
+EDA có một cell hàm dài 37 dòng; train + eval có tám ngoại lệ 31--40 dòng thuộc setup,
+cấu hình và định nghĩa hàm. Các ngoại lệ được ghi rõ; chúng vẫn có thể được trích thành
+hàm nhỏ hoặc module nếu ưu tiên độ ngắn thay cho tính tự chứa.
+Lượt full có số thực thi thật liên tục 1--51 ở EDA và 1--80 ở train + eval.
 
 \subsection{Nguồn và quy mô}
 Nguồn là Intel Image Classification trên Kaggle, phiên bản 2
@@ -135,7 +151,7 @@ và 1,61 điểm với ViT-B/16. Cả hai checkpoint cuối đều đến từ f
 Đây là đối chiếu nội bộ của lần chạy seed 42, chưa đo độ ổn định qua nhiều seed.
 
 \subsection{Độ đo đánh giá}
-\metricsdefinition
+\metricsdefinition{}
 Với bài toán này $K=6$. Ngoài chất lượng dự đoán, số tham số và thời gian train
 được báo cáo để mô tả chi phí của từng lựa chọn.
 
@@ -153,13 +169,13 @@ của ViT-B/16 là 4,84 điểm. ViT gần như khớp train nhưng vẫn có l�
 \subsection{So sánh trên cùng test và chi phí}
 \input{tables/image-test.tex}
 \input{tables/image-cost.tex}
-ViT-B/16 đạt accuracy 94,50\%, cao hơn MobileNetV3-Small 2,13 điểm phần trăm;
-macro-F1 cao hơn 2,09 điểm phần trăm khi tính từ giá trị chưa làm tròn.
-Số lỗi giảm từ 229 xuống 165, tương đương giảm 64 lỗi (27,95\% số lỗi của MobileNet).
-Đổi lại, ViT có khoảng 56,30 lần số tham số và thời gian train ghi nhận khoảng 1,39 lần.
+ViT-B/16 đạt accuracy 94,53\%, cao hơn MobileNetV3-Small 2,17 điểm phần trăm;
+macro-F1 cao hơn 2,13 điểm phần trăm khi tính từ giá trị chưa làm tròn.
+Số lỗi giảm từ 229 xuống 164, tương đương giảm 65 lỗi (28,38\% số lỗi của MobileNet).
+Đổi lại, ViT có khoảng 56,30 lần số tham số và thời gian train ghi nhận khoảng 1,57 lần.
 Thời gian này không phải phép đo latency triển khai; số tham số nhỏ cũng không tự chứng minh tốc độ suy luận.
 
-Loss test của ViT (0,2430) lớn hơn MobileNet (0,2161) dù accuracy/F1 tốt hơn.
+Loss test của ViT (0,2429) lớn hơn MobileNet (0,2161) dù accuracy/F1 tốt hơn.
 Cross-entropy nhạy với xác suất của các lỗi tự tin, còn accuracy/F1 chỉ dùng nhãn dự đoán.
 Vì vậy, thứ hạng theo hai nhóm độ đo có thể khác nhau; báo cáo chưa có thí nghiệm calibration
 để quy kết nguyên nhân cụ thể.
@@ -171,12 +187,12 @@ ViT-B/16 dẫn đầu các độ đo phân loại chính trong lần chạy đư
 \input{tables/image-classes.tex}
 Forest là lớp dễ nhất cho cả hai mô hình, F1 lần lượt 98,42\% và 99,89\%.
 Hai lớp glacier và mountain khó hơn, phù hợp với sự giao thoa về địa hình quan sát ở ảnh mẫu.
-Glacier tăng F1 từ 86,54\% lên 90,61\% với ViT-B/16.
+Glacier tăng F1 từ 86,54\% lên 90,71\% với ViT-B/16.
 
 \plate{mobilenet_v3_small_confusion.png}{Ma trận nhầm lẫn MobileNetV3-Small:
 hàng là lớp thật, cột là dự đoán. Glacier bị dự đoán thành mountain nhiều nhất: 58/553 ảnh (10,49\%).}{mobile-confusion}
 \plate{vit_b_16_confusion.png}{Ma trận nhầm lẫn ViT-B/16 trên cùng test.
-Glacier sang mountain vẫn là cặp nhầm nhiều nhất: 51/553 ảnh (9,22\%).}{vit-confusion}
+Glacier sang mountain vẫn là cặp nhầm nhiều nhất: 50/553 ảnh (9,04\%).}{vit-confusion}
 
 \subsection{Ảnh dự đoán sai và giải thích mô hình}
 \plate[0.89]{vit_b_16_errors.png}{Các ảnh sai tự tin nhất của ViT-B/16,
@@ -195,8 +211,8 @@ Hình Grad-CAM gốc được cung cấp trong gói nguồn tại
 \path{figures/mobilenet_v3_small_gradcam.png} để xem ở độ phân giải đầy đủ.
 
 \section{Tổng kết và hướng mở rộng}
-Trên 3.000 ảnh test của lần chạy seed 42, ViT-B/16 đạt macro-F1 94,63\%
-và accuracy 94,50\%, tốt hơn MobileNetV3-Small (92,53\% và 92,37\%).
+Trên 3.000 ảnh test của lần chạy seed 42, ViT-B/16 đạt macro-F1 94,66\%
+và accuracy 94,53\%, tốt hơn MobileNetV3-Small (92,53\% và 92,37\%).
 Fine-tuning giúp cả hai cải thiện validation macro-F1 so với chỉ học head.
 MobileNetV3-Small vẫn là lựa chọn gọn hơn về tham số khi chấp nhận mức giảm chất lượng ghi nhận.
 
@@ -209,23 +225,31 @@ Hướng tiếp theo là chạy nhiều seed; kiểm tra gần trùng bằng per
 Các hướng này là đề xuất, chưa được tính là kết quả đã thực hiện.
 
 \section{Nguồn kết quả và khả năng tái lập}
-Notebook nguồn là \path{ipynb/image/intel_image_classification_trained.ipynb}.
+Notebook EDA là \path{ipynb/image/intel_image_classification_eda.ipynb};
+notebook train + eval là \path{ipynb/image/intel_image_classification_trained.ipynb}.
 Các bảng và hình trong báo cáo sử dụng trực tiếp kết quả của thư mục
-\path{pages/assets/intel-image/oxford/20261120T092606Z/}.
+\path{pages/assets/intel-image/oxford/20261209T125454Z/}.
+Các hình EDA trong đó được đồng bộ từ notebook CPU chạy riêng của cùng batch;
+manifest của EDA và train + eval được đối chiếu trước khi ghép báo cáo.
 Gói LaTeX chứa bản sao CSV metrics, cấu hình và metadata trong \path{evidence/};
 \path{evidence/provenance.json} ghi đường dẫn gốc và SHA-256 từng bản sao.
 Mọi bảng số liệu được sinh từ CSV hoặc training summary của đúng lần chạy này.
 
 Để tái lập, cần nạp Intel v2 và pretrained weights, đặt seed 42, cấu hình batch/epoch
-như Mục 4 và chạy notebook trên runtime GPU T4 có kết nối mạng.
-Log lưu trong kho ghi nhận một lần chạy đầy đủ ngày 20/11/2026.
-Việc biên soạn báo cáo chỉ kiểm tra bằng chứng đã lưu; không xác nhận mới quyền truy cập Colab công khai
-hoặc khả năng Run all trên một phiên Colab hiện tại.
+như phần huấn luyện và chạy train + eval trên T4; EDA chạy độc lập trên CPU.
+Lượt full ngày 09/12/2026 giữ \texttt{NOTEBOOK\_SMOKE=0}, \texttt{resume=False},
+3 epoch head và tối đa 15 epoch fine-tuning. MobileNet chạy 13 epoch fine-tuning,
+ViT chạy 11 epoch; cả hai dừng sớm theo patience 4, chọn lần lượt epoch 9 và 7 của giai đoạn này.
+Metrics được tính lại từ dự đoán; kiểm tra nạp checkpoint, SHA-256 của hai checkpoint
+và trọng số không đổi sau Grad-CAM đều đạt. Thông tin thực thi nằm trong \path{evidence/execution.json}.
+Quyền truy cập liên kết Colab công khai vẫn là kiểm tra riêng; code mới trên nhánh GitHub chỉ có sau phát hành.
 
 Thông tin đóng góp hiện được công bố: Phạm Duy Anh phụ trách chính Text và Image;
 Nguyễn Phan Tuấn Duy phụ trách chính Tabular và Text. Báo cáo này thuộc phần Image của nhóm SlightSeek.
 
 \begin{thebibliography}{9}
+\small\raggedright
+\setlength{\itemsep}{2pt}
 \bibitem{intel} Puneet Bansal. \textit{Intel Image Classification}. Kaggle,
 phiên bản 2 được dùng trong thực nghiệm.
 \url{https://www.kaggle.com/datasets/puneet6060/intel-image-classification}.

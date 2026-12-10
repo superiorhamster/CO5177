@@ -1,0 +1,26 @@
+{
+  "Text": {
+    "file": "runs/report-font-times-20261209/before/SlightSeek-Text-report.pdf",
+    "sha256": "54eaa5a4865014a8052e7814f61780e4cf9ab923a16f637bb04bb7d2d4c2b941",
+    "overleaf": {
+      "file": "runs/report-font-times-20261209/before/SlightSeek-Text-overleaf.zip",
+      "sha256": "828ce8ce73b0df57b4787e0a4397edc242d1aaf8b41f1063de34dd3ea1152416"
+    }
+  },
+  "Image": {
+    "file": "runs/report-font-times-20261209/before/SlightSeek-Image-report.pdf",
+    "sha256": "2efda951416aa27fa2858601ed78762c412d9da9813182d53ceb476221e6d31a",
+    "overleaf": {
+      "file": "runs/report-font-times-20261209/before/SlightSeek-Image-overleaf.zip",
+      "sha256": "38adbacadea81edb323d8efe3ed4d57237a96472ae85a427e4b93ef311f5e3cc"
+    }
+  },
+  "Tabular": {
+    "file": "runs/report-font-times-20261209/before/SlightSeek-Tabular-report.pdf",
+    "sha256": "72ba7aa0837764f6cca78991fa6c990943fff4ec07fd4e25c54f581310396905",
+    "overleaf": {
+      "file": "runs/report-font-times-20261209/before/SlightSeek-Tabular-overleaf.zip",
+      "sha256": "3309a8112d6f8fdd04a42b260ccaa2d44335daaf272971272e2e593f2ccc5799"
+    }
+  }
+}

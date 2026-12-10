@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "mode": "full",
+  "kind": "text",
+  "session": "co5177-full-text-full",
+  "started_utc": "2026-12-09T12:13:12.508236+00:00",
+  "source_sha256": "2c82fc1d013246e95ced0cc8ef80a5196d55fdd8c9abc235e39c7b1312b63085",
+  "vm_released": true,
+  "completed_utc": "2026-12-09T12:54:54.000518+00:00"
+}

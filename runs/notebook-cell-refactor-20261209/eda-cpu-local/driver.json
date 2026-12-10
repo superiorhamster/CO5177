@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "session": "co5177-cells-eda-local",
+  "kind": "eda",
+  "started_utc": "2026-12-09T03:41:12.610109+00:00",
+  "source_sha256": "9aa4eab0a057bc9e2b8ca3cde00f3478a2864fd55fb0931f8a8c01d358652e32",
+  "recovered_collection": true,
+  "vm_released": true,
+  "completed_utc": "2026-12-09T03:41:29.060022+00:00"
+}

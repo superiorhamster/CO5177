@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "mode": "full",
+  "kind": "image-eda",
+  "session": "co5177-full-image-eda",
+  "started_utc": "2026-12-09T12:06:22.230610+00:00",
+  "source_sha256": "23d86d45f006254ccf3511bcd36ca8d6f5b83da025cf7ed6715cf1f94f523711",
+  "vm_released": true,
+  "completed_utc": "2026-12-09T12:13:12.227786+00:00"
+}

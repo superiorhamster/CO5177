@@ -1,0 +1,96 @@
+{
+  "status": "passed",
+  "verified_utc": "2026-12-09 14:17:43 UTC",
+  "post_report_verification_utc": "2026-12-09 14:19:16 UTC",
+  "post_report_checks": [
+    {
+      "name": "site-build",
+      "exit_code": 0,
+      "output": "Shared header and footer are up to date.\n"
+    },
+    {
+      "name": "javascript",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "diff",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "report-and-document-links",
+      "exit_code": 0,
+      "output": "text report: local links/assets/fragments passed; IDs are unique\nimage report: local links/assets/fragments passed; IDs are unique\ntext old anchors, all PDF/video targets/previews and two notebook downloads passed\nimage old anchors, all PDF/video targets/previews and two notebook downloads passed\nDocumentation links passed\nImage parameter counts retain numeric formatting\n"
+    }
+  ],
+  "checks": [
+    {
+      "name": "results",
+      "status": "fulfilled",
+      "exit_code": 0,
+      "output": "ipynb/text/sentimentanalysis.ipynb: 4 sections, 89 code cells, AST/output checks passed\nipynb/image/intel_image_classification_trained.ipynb: 10 sections, 80 code cells, AST/output checks passed\nText: all 6 runs recomputed from 1050 shared test IDs\nImage: both models recomputed from 3000 shared test IDs\nEDA passed: 4 charts, raw counts, sample IDs, truncation quantiles, TF-IDF coverage, CBOW comparison and CPU provenance.\nImage EDA: 17034 raw images, 17006 prepared images, seven figures and CPU verification passed\nruns/full-text-image-20261209/text-full/selected-checkpoints.zip: 8 checkpoint/preprocessor SHA-256 checks passed\nruns/full-text-image-20261209/image-full/selected-checkpoints.zip: 2 checkpoint/preprocessor SHA-256 checks passed\ntext report: local links/assets/fragments passed; IDs are unique\nimage report: local links/assets/fragments passed; IDs are unique\n"
+    },
+    {
+      "name": "split",
+      "status": "fulfilled",
+      "exit_code": 0,
+      "output": "Independent EDA / train-eval structure and shared preparation functions passed\nImage EDA: 17034 raw images, 17006 prepared images, seven figures and CPU verification passed\nFull preparation manifest matches: runs/full-text-image-20261209/image-full/artifacts/full\nFull preparation manifest matches: runs/image-notebook-split-20261209/train-eval-t4-smoke/artifacts/smoke\n"
+    },
+    {
+      "name": "protocol",
+      "status": "fulfilled",
+      "exit_code": 0,
+      "output": "Passed: fixed protocol, grouped validation, held-out descendants, incomplete lineage, normalized overlap and blank test.\n"
+    },
+    {
+      "name": "flow",
+      "status": "fulfilled",
+      "exit_code": 0,
+      "output": "sentimentanalysis.ipynb: 89 code cells; documented long definition/setup cells: [(3, 36), (42, 41), (127, 45)]\nsentimentanalysis_eda.ipynb: 48 code cells; documented long definition/setup cells: []\nintel_image_classification_eda.ipynb: 51 code cells; documented long definition/setup cells: [(45, 37)]\nintel_image_classification_trained.ipynb: 80 code cells; documented long definition/setup cells: [(3, 34), (5, 33), (47, 37), (100, 33), (108, 36), (116, 40), (145, 33), (172, 31)]\n"
+    },
+    {
+      "name": "schema",
+      "exit_code": 0,
+      "output": "sentimentanalysis_eda.ipynb schema, real counts, full metadata, cell hash and download parity passed: 48\nsentimentanalysis.ipynb schema, real counts, full metadata, cell hash and download parity passed: 89\nintel_image_classification_eda.ipynb schema, real counts, full metadata, cell hash and download parity passed: 51\nintel_image_classification_trained.ipynb schema, real counts, full metadata, cell hash and download parity passed: 80\n"
+    },
+    {
+      "name": "site-build",
+      "exit_code": 0,
+      "output": "Shared header and footer are up to date.\n"
+    },
+    {
+      "name": "javascript",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "diff",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "report-links-and-cleanup",
+      "exit_code": 0,
+      "output": "text report: local links/assets/fragments passed; IDs are unique\nimage report: local links/assets/fragments passed; IDs are unique\ntext all old anchors, PDF/video URLs and previews preserved; full date and both notebook downloads passed\nimage all old anchors, PDF/video URLs and previews preserved; full date and both notebook downloads passed\ntext-eda owned runtime released\nimage-eda owned runtime released\ntext-full owned runtime released\nimage-full owned runtime released\n"
+    }
+  ],
+  "diagnostics": [
+    {
+      "check": "schema",
+      "resolved": true,
+      "detail": "Initial ad-hoc hash check used nbformat-normalized sources (strings). Corrected it to hash original JSON cells (source lists), as recorded by the recorder. All four schemas, hashes and counts passed; notebook code was unchanged."
+    }
+  ],
+  "additional_checks": [
+    "Colab server: no active sessions.",
+    "Report historical anchors, PDF/video URLs and previews preserved.",
+    "New website run assets contain only CSV, JSON and PNG.",
+    "Viewed Text/Image comparison figures and Image EDA geometry."
+  ],
+  "open_checks": [
+    "Website browser rendering/print preview was not repeated: local file navigation was blocked by browser policy. No workaround was attempted.",
+    "No commit, push or deployment authorized; new notebook/evidence/assets remain local.",
+    "PDF files remain historical; their URLs/previews are preserved and the web labels them explicitly."
+  ]
+}

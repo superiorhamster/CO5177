@@ -1,0 +1,81 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+Executing notebook cell 3 Cài đặt và import
+Môi trường EDA sẵn sàng (Runtime: CPU).
+Executing notebook cell 5 Cấu hình tập trung
+Executing notebook cell 7 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 9 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 11 định nghĩa locate_inputs để dùng ở các bước tiếp theo
+Executing notebook cell 13 định nghĩa resolve_inputs để dùng ở các bước tiếp theo
+Executing notebook cell 15 định nghĩa read_vlsp để dùng ở các bước tiếp theo
+Executing notebook cell 17 nạp dữ liệu gốc trước mọi phép biến đổi
+Downloading to /root/.cache/kagglehub/datasets/anhphmduy/vlsp-sentiment-dataset/5.archive...
+Extracting files...
+Đã nạp VLSP v5: {'Base': 5100, 'Augmented': 10149, 'Test': 1050}
+Executing notebook cell 20 định nghĩa raw_key để dùng ở các bước tiếp theo
+Executing notebook cell 22 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 24 đếm số mẫu theo nhãn trước khi xử lý
+Hoàn tất: đếm số mẫu theo nhãn trước khi xử lý.
+Executing notebook cell 26 đo các vấn đề chất lượng dữ liệu gốc
+Hoàn tất: đo các vấn đề chất lượng dữ liệu gốc.
+Executing notebook cell 28 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Executing notebook cell 30 định nghĩa plot_label_balance để dùng ở các bước tiếp theo
+Executing notebook cell 32 định nghĩa plot_quality_audit để dùng ở các bước tiếp theo
+Executing notebook cell 34 vẽ và lưu biểu đồ của bước hiện tại
+Executing notebook cell 38 đo độ dài văn bản trước khi tokenize
+Executing notebook cell 40 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 42 chuẩn bị hoặc giải phóng bộ tách từ tiếng Việt
+Hoàn tất: chuẩn bị hoặc giải phóng bộ tách từ tiếng Việt.
+Executing notebook cell 44 định nghĩa segment_rdr để dùng ở các bước tiếp theo
+Executing notebook cell 46 định nghĩa minimal_norm để dùng ở các bước tiếp theo
+Executing notebook cell 48 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 50 đo chiều dài PyVi và BPE cùng tỷ lệ bị cắt
+Hoàn tất: đo chiều dài PyVi và BPE cùng tỷ lệ bị cắt.
+Executing notebook cell 52 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 54 xuất bảng và thông tin truy vết cho bước hiện tại
+Executing notebook cell 56 định nghĩa plot_raw_length_ecdf để dùng ở các bước tiếp theo
+Executing notebook cell 58 định nghĩa plot_token_length_ecdf để dùng ở các bước tiếp theo
+Executing notebook cell 60 vẽ và lưu biểu đồ của bước hiện tại
+Executing notebook cell 64 xuất bảng và thông tin truy vết cho bước hiện tại
+Hoàn tất: xuất bảng và thông tin truy vết cho bước hiện tại.
+Executing notebook cell 66 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 68 đối chiếu tác động của từng quy tắc chuẩn hóa
+Hoàn tất: đối chiếu tác động của từng quy tắc chuẩn hóa.
+Executing notebook cell 70 chuẩn bị hoặc giải phóng bộ tách từ tiếng Việt
+Hoàn tất: chuẩn bị hoặc giải phóng bộ tách từ tiếng Việt.
+Executing notebook cell 72 xuất bảng và thông tin truy vết cho bước hiện tại
+Executing notebook cell 74 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 76 xuất bảng và thông tin truy vết cho bước hiện tại
+Hoàn tất: xuất bảng và thông tin truy vết cho bước hiện tại.
+Executing notebook cell 78 xuất bảng và thông tin truy vết cho bước hiện tại
+Tương đồng cosine giữa tâm cụm lớp -1 và 0: 0.875 (so với -1/1: 0.774, 0/1: 0.779)
+Executing notebook cell 80 định nghĩa plot_language_signals để dùng ở các bước tiếp theo
+Executing notebook cell 82 định nghĩa plot_distinct_bigrams để dùng ở các bước tiếp theo
+Executing notebook cell 84 vẽ và lưu biểu đồ của bước hiện tại
+Executing notebook cell 88 đo độ phủ đặc trưng TF-IDF ở các giới hạn từ vựng
+Hoàn tất: đo độ phủ đặc trưng TF-IDF ở các giới hạn từ vựng.
+Executing notebook cell 90 đo OOV pretrained và UNK của vocabulary tự fit
+Hoàn tất: đo OOV pretrained và UNK của vocabulary tự fit.
+Executing notebook cell 92 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+Hoàn tất: thực hiện kiểm tra và cấu hình cho bước tiếp theo.
+Executing notebook cell 94 xuất bảng và thông tin truy vết cho bước hiện tại
+Executing notebook cell 96 định nghĩa plot_tfidf_coverage để dùng ở các bước tiếp theo
+Executing notebook cell 98 định nghĩa plot_cbow_coverage để dùng ở các bước tiếp theo
+Executing notebook cell 100 vẽ và lưu biểu đồ của bước hiện tại
+Executing notebook cell 102 ghi nguồn và danh sách artifacts EDA
+Hoàn tất: ghi nguồn và danh sách artifacts EDA.
+Executing notebook cell 104 thực hiện kiểm tra và cấu hình cho bước tiếp theo
+EDA_COMPLETE: /content/vlsp_eda_results | ZIP: /content/vlsp-eda-complete.zip
+Ready for collection: passed
+Collection acknowledged; runtime can be released.

@@ -1,0 +1,53 @@
+{
+  "status": "passed",
+  "files": [
+    {
+      "name": "intel_image_classification_eda_output.ipynb",
+      "bytes": 3767811,
+      "parts": [
+        {
+          "path": "/content/full-transfer/intel_image_classification_eda_output.ipynb.part-0000",
+          "sha256": "d295c50187bffbebe12c6c39573d562d7d168353d9a129be5fe433c8a2467faa",
+          "bytes": 3767811
+        }
+      ],
+      "sha256": "d295c50187bffbebe12c6c39573d562d7d168353d9a129be5fe433c8a2467faa"
+    },
+    {
+      "name": "events.jsonl",
+      "bytes": 2348,
+      "parts": [
+        {
+          "path": "/content/full-transfer/events.jsonl.part-0000",
+          "sha256": "a09ac26610516f58688d2ead71d419201e942286892ac209177720c0a1510e83",
+          "bytes": 2348
+        }
+      ],
+      "sha256": "a09ac26610516f58688d2ead71d419201e942286892ac209177720c0a1510e83"
+    },
+    {
+      "name": "execution_verification.json",
+      "bytes": 607,
+      "parts": [
+        {
+          "path": "/content/full-transfer/execution_verification.json.part-0000",
+          "sha256": "06895620eebe7f5ba2545d91f4f00b854b74448bbdcab4690dce4b5dc23ecf61",
+          "bytes": 607
+        }
+      ],
+      "sha256": "06895620eebe7f5ba2545d91f4f00b854b74448bbdcab4690dce4b5dc23ecf61"
+    },
+    {
+      "name": "artifacts.zip",
+      "bytes": 6988639,
+      "parts": [
+        {
+          "path": "/content/full-transfer/artifacts.zip.part-0000",
+          "sha256": "8fffb20d002279ff87c8f658eaf03fcf53f71e693fa93cdf8e9bee2808e8eb1e",
+          "bytes": 6988639
+        }
+      ],
+      "sha256": "8fffb20d002279ff87c8f658eaf03fcf53f71e693fa93cdf8e9bee2808e8eb1e"
+    }
+  ]
+}

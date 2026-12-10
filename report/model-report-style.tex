@@ -1,8 +1,9 @@
 % Layout adapted from HCMUT_RP_template/SoftEng_252/main.tex.
 \usepackage{fontspec}
-\setmainfont{DejaVuSerif}[Path=fonts/,Extension=.ttf,
- UprightFont=*,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
-\setmonofont{DejaVuSansMono}[Path=fonts/,Extension=.ttf,Scale=0.84,BoldFont=*-Bold]
+\setmainfont{Times_New_Roman}[Path=fonts/,Extension=.ttf,
+ UprightFont=*,BoldFont=*_Bold,ItalicFont=*_Italic,BoldItalicFont=*_Bold_Italic]
+\setmonofont{Times_New_Roman}[Path=fonts/,Extension=.ttf,Scale=0.90,
+ UprightFont=*,BoldFont=*_Bold,ItalicFont=*_Italic,BoldItalicFont=*_Bold_Italic]
 \usepackage[a4paper,left=22mm,right=22mm,top=29mm,bottom=25mm]{geometry}
 \usepackage{graphicx,booktabs,tabularx,longtable,array,amsmath}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
@@ -19,7 +20,11 @@
 \setlength{\parskip}{5pt}
 \setlength{\parindent}{1.2em}
 \linespread{1.08}
-\setlength{\emergencystretch}{2em}
+\tolerance=2000
+\setlength{\emergencystretch}{4em}
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
 \captionsetup{font=small,labelfont=bf,skip=7pt}
 \pagestyle{fancy}
 \fancyhf{}

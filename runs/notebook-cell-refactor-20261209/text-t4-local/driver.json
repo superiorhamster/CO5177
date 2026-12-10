@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "session": "co5177-cells-text-local",
+  "kind": "text",
+  "started_utc": "2026-12-09T03:42:22.241111+00:00",
+  "source_sha256": "e4e0934ca4dfc8ddb88d99198364d660129d834390c3d6d20f0c622296052383",
+  "error": "Command '['colab', '--config', '/tmp/co5177-notebook-refactor-sessions.json', 'upload', '-s', 'co5177-cells-text-local', '/tmp/co5177-pretrained-4794ux96/pretrained.part-0025', '/content/co5177-pretrained.zip.part-0025']' returned non-zero exit status 1.",
+  "vm_released": false,
+  "cleanup_error": "Command '['colab', '--config', '/tmp/co5177-notebook-refactor-sessions.json', 'stop', '-s', 'co5177-cells-text-local']' returned non-zero exit status 1.",
+  "completed_utc": "2026-12-09T03:58:17.164883+00:00"
+}

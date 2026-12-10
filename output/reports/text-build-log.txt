@@ -1,0 +1,9 @@
+note: Running TeX ...
+note: Rerunning TeX because "main.toc" changed ...
+note: Running xdvipdfmx ...
+note: Writing `/tmp/co5177-text-pdf-foel3g44/main.log` (25.27734375 KiB)
+note: Writing `/tmp/co5177-text-pdf-foel3g44/main.pdf` (1.1497983932495117 MiB)
+note: Skipped writing 3 intermediate files (use --keep-intermediates to keep them)
+warning: main.tex:316: Underfull \hbox (badness 2680) in paragraph at lines 312--316
+warning: main.tex:316: Underfull \hbox (badness 2680) in paragraph at lines 312--316
+warning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.

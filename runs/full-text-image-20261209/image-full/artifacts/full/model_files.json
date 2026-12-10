@@ -1,0 +1,12 @@
+[
+  {
+    "file": "mobilenet_v3_small/best.pt",
+    "sha256": "266ca56512d8a80c6a70d25419fa26cbc31b0c04496f43c01f485be71592b002",
+    "bytes": 6216297
+  },
+  {
+    "file": "vit_b_16/best.pt",
+    "sha256": "1e1542ed28b174c32d2fa4f994f2f59fbe322a9696067f673b0660f28dc5d560",
+    "bytes": 343262197
+  }
+]

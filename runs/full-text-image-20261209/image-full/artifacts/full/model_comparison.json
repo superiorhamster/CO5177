@@ -1,0 +1,40 @@
+[
+  {
+    "model": "mobilenet_v3_small",
+    "loss": 0.21614870548838128,
+    "accuracy": 0.9236666666666666,
+    "balanced_accuracy": 0.9262901124921107,
+    "macro_precision": 0.9248973937670173,
+    "macro_recall": 0.9262901124921107,
+    "macro_f1": 0.9253398400180135,
+    "weighted_f1": 0.9232943759110818,
+    "weighted_precision": 0.923464127993049,
+    "weighted_recall": 0.9236666666666666,
+    "support": 3000,
+    "top2_accuracy": 0.987,
+    "top3_accuracy": 0.9986666666666667,
+    "macro_roc_auc_ovr": 0.993598198303853,
+    "parameters": 1524006,
+    "training_seconds": 1505.5901666139998,
+    "selected_stage": "finetune"
+  },
+  {
+    "model": "vit_b_16",
+    "loss": 0.24288301590498063,
+    "accuracy": 0.9453333333333334,
+    "balanced_accuracy": 0.946849617015737,
+    "macro_precision": 0.9464896435291327,
+    "macro_recall": 0.946849617015737,
+    "macro_f1": 0.9465977875100972,
+    "weighted_f1": 0.9452892189511125,
+    "weighted_precision": 0.9454006788626903,
+    "weighted_recall": 0.9453333333333334,
+    "support": 3000,
+    "top2_accuracy": 0.9936666666666667,
+    "top3_accuracy": 0.998,
+    "macro_roc_auc_ovr": 0.9950384299627483,
+    "parameters": 85803270,
+    "training_seconds": 2360.675457237001,
+    "selected_stage": "finetune"
+  }
+]

@@ -9,7 +9,6 @@ import json
 import math
 import re
 from html.parser import HTMLParser
-from pathlib import Path
 
 from prepare_model_reports import ROOT, prepare, read, table
 

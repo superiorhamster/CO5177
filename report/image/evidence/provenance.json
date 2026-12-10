@@ -1,117 +1,290 @@
 {
-  "run_id": "20261120T092606Z",
+  "run_id": "20261209T125454Z",
   "kind": "image",
   "files": [
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/eda-samples.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/eda-samples.png",
       "copy": "figures/eda-samples.png",
       "sha256": "ad72145511cfb802db83fedb0e2ca6d460ecafeff1abb7fecd9a2b33c37cd38f"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/eda-geometry.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/eda-geometry.png",
       "copy": "figures/eda-geometry.png",
       "sha256": "4a8f90373ac8badc475e44e9f883f0472a7ab220e90ab389beff8711e83610e4"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/eda-quality.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/eda-quality.png",
       "copy": "figures/eda-quality.png",
       "sha256": "37f65fb575331d328ae18999f472e393c2df6d68d38dde0cf6032c2d025a4895"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/eda-class-counts.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/eda-class-counts.png",
       "copy": "figures/eda-class-counts.png",
       "sha256": "6f34514f2b5a9745f30df65bad15b0f129cf3c739f9a4061d899dc5ba80e37dd"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/eda-transforms.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/eda-transforms.png",
       "copy": "figures/eda-transforms.png",
       "sha256": "2f70f5d5c20f759733c2312974165a573dd83455c19c99987bc23435d8e4cb41"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/mobilenet_v3_small_learning_curves.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/mobilenet_v3_small_learning_curves.png",
       "copy": "figures/mobilenet_v3_small_learning_curves.png",
       "sha256": "4c0b016569ad2867aecd21bba8ff8dd68fcbc6a1732413c9fe3d32234fe50e8b"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/vit_b_16_learning_curves.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/vit_b_16_learning_curves.png",
       "copy": "figures/vit_b_16_learning_curves.png",
-      "sha256": "cb8d236d20ec96eb930c807b8b6bd2310925ecd2567c805007f9418c7ff4b7c1"
+      "sha256": "0ef2d0ebf8233052b17903e09e53ee9c9a0a896fab8ab9ffb7328e4f1e2136a5"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/model_comparison.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/model_comparison.png",
       "copy": "figures/model_comparison.png",
-      "sha256": "31617bd553da404446eff4d7dcdb22a34b9c298d3c498d4dfea9c5a54c5954bf"
+      "sha256": "2ff79fb4159f3eff7534b7dee62ad3c879e5f474070f6620780f498d013b8031"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/mobilenet_v3_small_confusion.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/mobilenet_v3_small_confusion.png",
       "copy": "figures/mobilenet_v3_small_confusion.png",
       "sha256": "2c1e3280844ccfc3bfe65ef036a97eee7df5f720e9fc7032fb10d543eed8a131"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/vit_b_16_confusion.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/vit_b_16_confusion.png",
       "copy": "figures/vit_b_16_confusion.png",
-      "sha256": "61e4804386bc56047bf0f0971bef33d74c39cb1c377be03583f2507a2067fa1c"
+      "sha256": "5e520c0e1c16391d28c148bc7659d4927ab7258eebbea70e81e32b8aa847863d"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/vit_b_16_errors.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/vit_b_16_errors.png",
       "copy": "figures/vit_b_16_errors.png",
-      "sha256": "c41dc5b9b471d582ffa2b76d2b38031f667f7f2909784f0bcbd50fa4508c8a17"
+      "sha256": "6e46425e29497eeef4cfdebde0e28e566a6588561b153379439309265a298d20"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/figures/mobilenet_v3_small_gradcam.png",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/figures/mobilenet_v3_small_gradcam.png",
       "copy": "figures/mobilenet_v3_small_gradcam.png",
       "sha256": "38d6153a8d803f6338322d47874bef066becee30b98a4ce04a85c5f96fe01e4f"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/source.json",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/source.json",
       "copy": "evidence/source.json",
-      "sha256": "28c01d75b1037d24f7d44d9b9f3cf29935e3b7247ecf1dfe301a107f490b1b4c"
+      "sha256": "71b4950e62e5fc1e402e50596ff2e3adc8858a31b271b8c4e451794a990d235d"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/config.json",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/config.json",
       "copy": "evidence/config.json",
       "sha256": "5f55c7aed581d50f934a8ae3d6a83ed3d0003a36c39a72c8316cad4dbd272eea"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/experiment.json",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/experiment.json",
       "copy": "evidence/experiment.json",
       "sha256": "476aefef551bee4c0a5b3cfd85bcec3a1e2fa7f0c6c7f5c838d37041ff5d5848"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/model_comparison.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/model_comparison.csv",
       "copy": "evidence/model_comparison.csv",
-      "sha256": "33eda11220e536646695326684d369addb80078fbf7f9fdb5614fc4fa2208fe0"
+      "sha256": "6dd8cf51b2d26316eacebae2cb572c3f633a7d4ebed4d9ba52a2d93398f5366e"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/overall_metrics.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/overall_metrics.csv",
       "copy": "evidence/overall_metrics.csv",
-      "sha256": "368fc83507d4ac62016c2a6fbae332433b2a1fd6e383a13524282c11e8026e87"
+      "sha256": "be7705582e7a7196dbc5ef27ab90f9a8ff954c017bc5e9cf1ff747736a71ab44"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/per_class_metrics.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/per_class_metrics.csv",
       "copy": "evidence/per_class_metrics.csv",
-      "sha256": "4f80246cc2a5c62f95eea4a04d8d0388a5abebd0141063ed25a5f86fbdd5ec81"
+      "sha256": "7f2e7844170baf997b4fe569de2e840fa1ecc79a41b7bd7f534a69dd62490121"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/verification.json",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/verification.json",
       "copy": "evidence/verification.json",
       "sha256": "c5f218432a308fd64b9707787d851663468ea37bc9731aed388bc0a536be51b3"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/class_counts.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/class_counts.csv",
       "copy": "evidence/class_counts.csv",
       "sha256": "4191f93bd1ffb8a9d044785ab11437e0b4cb9b68e6ff4c2ab408633d08569e33"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/short_edge_summary.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/short_edge_summary.csv",
       "copy": "evidence/short_edge_summary.csv",
       "sha256": "509874521ff7f01d9739b86ffc0c7725a41ad97f1d9b958da70ae070792add09"
     },
     {
-      "source": "pages/assets/intel-image/oxford/20261120T092606Z/eda/duplicate_removal_counts.csv",
+      "source": "pages/assets/intel-image/oxford/20261209T125454Z/eda/duplicate_removal_counts.csv",
       "copy": "evidence/duplicate_removal_counts.csv",
       "sha256": "0566207e9123ee54f7cce4b6d9d4b3f08b8f126dd58e7faf171974a091decf83"
     }
   ],
-  "verification_scope": "Recorded outputs only; no new training or public Colab access test."
+  "body_font": "Times New Roman",
+  "verification_scope": "Fresh-kernel full Colab execution; metrics independently recomputed from predictions. Public Colab link access is separate.",
+  "batch_id": "20261209T120317Z",
+  "notebooks": [
+    {
+      "source": "ipynb/image/intel_image_classification_trained.ipynb",
+      "sha256": "4eb56ea623b1517f67bad3b8a5fced2434e2221489cb998c9097f0656437e19e"
+    },
+    {
+      "source": "ipynb/image/intel_image_classification_eda.ipynb",
+      "sha256": "4d81730d61242f9d0f23ce7bdc8c7daef4e6517da99b0b976749aa2962f1d196"
+    }
+  ],
+  "pdf": {
+    "run_id": "20261209T125454Z",
+    "source_files": [
+      {
+        "file": "README.md",
+        "sha256": "99f20c0b85ef6f8e565f146b11bcc42c5abfa7d26d77e628f5b732cc17f2de72"
+      },
+      {
+        "file": "evidence/class_counts.csv",
+        "sha256": "4191f93bd1ffb8a9d044785ab11437e0b4cb9b68e6ff4c2ab408633d08569e33"
+      },
+      {
+        "file": "evidence/config.json",
+        "sha256": "5f55c7aed581d50f934a8ae3d6a83ed3d0003a36c39a72c8316cad4dbd272eea"
+      },
+      {
+        "file": "evidence/duplicate_removal_counts.csv",
+        "sha256": "0566207e9123ee54f7cce4b6d9d4b3f08b8f126dd58e7faf171974a091decf83"
+      },
+      {
+        "file": "evidence/execution.json",
+        "sha256": "1eeddcec904bb77edb883f070c88fe76e017f783e45ff759ac7342fd44030df4"
+      },
+      {
+        "file": "evidence/experiment.json",
+        "sha256": "476aefef551bee4c0a5b3cfd85bcec3a1e2fa7f0c6c7f5c838d37041ff5d5848"
+      },
+      {
+        "file": "evidence/model_comparison.csv",
+        "sha256": "6dd8cf51b2d26316eacebae2cb572c3f633a7d4ebed4d9ba52a2d93398f5366e"
+      },
+      {
+        "file": "evidence/overall_metrics.csv",
+        "sha256": "be7705582e7a7196dbc5ef27ab90f9a8ff954c017bc5e9cf1ff747736a71ab44"
+      },
+      {
+        "file": "evidence/per_class_metrics.csv",
+        "sha256": "7f2e7844170baf997b4fe569de2e840fa1ecc79a41b7bd7f534a69dd62490121"
+      },
+      {
+        "file": "evidence/short_edge_summary.csv",
+        "sha256": "509874521ff7f01d9739b86ffc0c7725a41ad97f1d9b958da70ae070792add09"
+      },
+      {
+        "file": "evidence/source.json",
+        "sha256": "71b4950e62e5fc1e402e50596ff2e3adc8858a31b271b8c4e451794a990d235d"
+      },
+      {
+        "file": "evidence/verification.json",
+        "sha256": "c5f218432a308fd64b9707787d851663468ea37bc9731aed388bc0a536be51b3"
+      },
+      {
+        "file": "figures/eda-class-counts.png",
+        "sha256": "6f34514f2b5a9745f30df65bad15b0f129cf3c739f9a4061d899dc5ba80e37dd"
+      },
+      {
+        "file": "figures/eda-geometry.png",
+        "sha256": "4a8f90373ac8badc475e44e9f883f0472a7ab220e90ab389beff8711e83610e4"
+      },
+      {
+        "file": "figures/eda-quality.png",
+        "sha256": "37f65fb575331d328ae18999f472e393c2df6d68d38dde0cf6032c2d025a4895"
+      },
+      {
+        "file": "figures/eda-samples.png",
+        "sha256": "ad72145511cfb802db83fedb0e2ca6d460ecafeff1abb7fecd9a2b33c37cd38f"
+      },
+      {
+        "file": "figures/eda-transforms.png",
+        "sha256": "2f70f5d5c20f759733c2312974165a573dd83455c19c99987bc23435d8e4cb41"
+      },
+      {
+        "file": "figures/mobilenet_v3_small_confusion.png",
+        "sha256": "2c1e3280844ccfc3bfe65ef036a97eee7df5f720e9fc7032fb10d543eed8a131"
+      },
+      {
+        "file": "figures/mobilenet_v3_small_gradcam.png",
+        "sha256": "38d6153a8d803f6338322d47874bef066becee30b98a4ce04a85c5f96fe01e4f"
+      },
+      {
+        "file": "figures/mobilenet_v3_small_learning_curves.png",
+        "sha256": "4c0b016569ad2867aecd21bba8ff8dd68fcbc6a1732413c9fe3d32234fe50e8b"
+      },
+      {
+        "file": "figures/model_comparison.png",
+        "sha256": "2ff79fb4159f3eff7534b7dee62ad3c879e5f474070f6620780f498d013b8031"
+      },
+      {
+        "file": "figures/vit_b_16_confusion.png",
+        "sha256": "5e520c0e1c16391d28c148bc7659d4927ab7258eebbea70e81e32b8aa847863d"
+      },
+      {
+        "file": "figures/vit_b_16_errors.png",
+        "sha256": "6e46425e29497eeef4cfdebde0e28e566a6588561b153379439309265a298d20"
+      },
+      {
+        "file": "figures/vit_b_16_learning_curves.png",
+        "sha256": "0ef2d0ebf8233052b17903e09e53ee9c9a0a896fab8ab9ffb7328e4f1e2136a5"
+      },
+      {
+        "file": "fonts/LICENSE.txt",
+        "sha256": "413d04ec30bd18229d755d2a640267300fd55881ba5b6f06145533d93ae1518a"
+      },
+      {
+        "file": "fonts/Times_New_Roman.ttf",
+        "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Bold.ttf",
+        "sha256": "4357b63cef20c01661a53c5dae70ffd20cb4765503aaed6d38b17a57c5a90bff"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Bold_Italic.ttf",
+        "sha256": "192e1b0d18e90334e999a99f8c32808d6a2e74b3698b8cd90c943c2249a46549"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Italic.ttf",
+        "sha256": "c25ae529b4cecdbca148b6ccb862ee0abad770af8b1fd29c8dba619d1b8da78a"
+      },
+      {
+        "file": "hcmut.png",
+        "sha256": "370a473c28b0a76b64a0d9518483ddf196c18a6f096445c4a878db6adafb9e31"
+      },
+      {
+        "file": "main.tex",
+        "sha256": "c542d2442cd7bce184773a79156ee6d58708cc769ac499b20f76c3a7acf0aba5"
+      },
+      {
+        "file": "report-style.tex",
+        "sha256": "3548888d3e127597e4c755a765765ec36170aaeb4ed033cea676495af88aa35a"
+      },
+      {
+        "file": "tables/image-classes.tex",
+        "sha256": "9ba30703d80d14e7ff768aee083a5803f89588817010f04e4f0999b2b2872a7e"
+      },
+      {
+        "file": "tables/image-cost.tex",
+        "sha256": "7bbf131ea5b765164b5d45826ac64e947f5aa82ab3d7cacf7e93bc868030a749"
+      },
+      {
+        "file": "tables/image-counts.tex",
+        "sha256": "12e648323f1388ed50f10fa69d424346be28f153018efd2ae5556dd140ad6936"
+      },
+      {
+        "file": "tables/image-splits.tex",
+        "sha256": "491a18bdbc148fc5b18734a1c99e7d7501d5be2afd5eddccea4f14163c3f1682"
+      },
+      {
+        "file": "tables/image-stages.tex",
+        "sha256": "187a246256542b4c5cfd34b2139b0ddd8186516758b774162b2b41ecdce23e59"
+      },
+      {
+        "file": "tables/image-test.tex",
+        "sha256": "a1f17f75351768c57d1d2602c19d858000058f15b0d0f1ae24a0c1c89b14b499"
+      }
+    ],
+    "sha256": "724a3c04ff23b7d7011022637f4bacb88acde4fe0ddc2f13438adad5398d8503",
+    "pages": 13,
+    "file": "pages/reports/SlightSeek-Image-report.pdf",
+    "reviewed_utc": "2026-12-09T16:14:06.156776+00:00"
+  }
 }

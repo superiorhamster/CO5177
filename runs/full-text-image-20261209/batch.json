@@ -1,0 +1,20 @@
+{
+  "run_id": "20261209T120317Z",
+  "mode": "full",
+  "order": [
+    "text-eda",
+    "image-eda",
+    "text-full",
+    "image-full"
+  ],
+  "status": "passed",
+  "current_stage": "image-full",
+  "passed": [
+    "text-eda",
+    "image-eda",
+    "text-full",
+    "image-full"
+  ],
+  "verified_utc": "2026-12-09 14:17:43 UTC",
+  "acceptance": "acceptance.json"
+}

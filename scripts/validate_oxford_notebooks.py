@@ -82,10 +82,12 @@ def check_notebook(path, executed=False):
     for index, cell in enumerate(notebook['cells']):
         source = ''.join(cell['source'])
         if cell['cell_type'] == 'markdown':
+            if path.name.startswith('intel_') and source.startswith('## Thiết lập môi trường'):
+                headings.append(1)
             if path.name.startswith('intel_'):
-                match = re.match(r'# \((\d+)\)', source)
+                match = re.match(r'(?:# \((\d+)\)|## (\d+)\.(?!\d))', source)
             else:
-                match = re.match(r'# (?:\((\d+)\)|(\d+)\.)', source)
+                match = re.match(r'#{1,2} (?:\((\d+)\)|(\d+)\.(?!\d))', source)
             if match:
                 headings.append(int(match[1] or match[2]))
         else:
@@ -94,11 +96,12 @@ def check_notebook(path, executed=False):
             assert not any(output.get('output_type') == 'error' for output in cell['outputs']), (path, index)
             assert not re.search(r'fallback_(12_runs|cm)', source), (path, index)
     if path.name.startswith('intel_'):
-        assert headings == list(range(1, 12)), (path, headings)
+        sections = 10 if notebook['metadata'].get('workflow', {}).get('role') == 'train-eval' else 11
+        assert headings == list(range(1, sections + 1)), (path, headings)
         code = '\n'.join(''.join(c['source']) for c in notebook['cells'] if c['cell_type'] == 'code')
         tree = ast.parse(code)
         config = next(node.value for node in tree.body if isinstance(node, ast.Assign)
-                      and any(isinstance(target, ast.Name) and target.id == 'cfg' for target in node.targets))
+                      and any(isinstance(target, ast.Name) and target.id in {'cfg', 'CONFIG'} for target in node.targets))
         keywords = {entry.arg: entry.value for entry in config.keywords}
         assert keywords['resume'].value is False
         assert keywords['dataset_version'].value == 2
@@ -110,7 +113,35 @@ def check_notebook(path, executed=False):
         assert execution['status'] == 'passed' and execution['code_cells'] == code_count
         assert not execution['smoke_test']
         assert execution['cells_sha256'] == hashlib.sha256(json.dumps(notebook['cells'], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        if execution.get('fresh_kernel'):
+            raw_path = ROOT / execution['output_notebook']
+            raw = json.loads(raw_path.read_text())
+            delivered_code = [cell for cell in notebook['cells'] if cell['cell_type'] == 'code']
+            raw_code = [cell for cell in raw['cells'] if cell['cell_type'] == 'code']
+            assert [cell['source'] for cell in delivered_code] == [cell['source'] for cell in raw_code]
+            assert [cell['execution_count'] for cell in raw_code] == list(range(1, code_count + 1))
+            assert hashlib.sha256(raw_path.read_bytes()).hexdigest() == execution['output_sha256']
+            assert hashlib.sha256((ROOT / execution['log_file']).read_bytes()).hexdigest() == execution['log_sha256']
     print(f'{path.relative_to(ROOT)}: {len(headings)} sections, {code_count} code cells, AST/output checks passed')
+
+
+def check_smoke(path):
+    notebook = json.loads(path.read_text())
+    evidence = notebook['metadata']['verified_smoke_execution']
+    assert evidence['status'] == 'passed' and evidence['fresh_kernel']
+    assert evidence['smoke_test'] and evidence['runtime'] == 'T4' and 'T4' in evidence['gpu']
+    output = json.loads((ROOT / evidence['output_notebook']).read_text())
+    cells = lambda value: [(c['cell_type'], ''.join(c['source'])) for c in value['cells']]
+    assert cells(notebook) == cells(output), 'Smoke source differs from delivered notebook'
+    code_cells = [c for c in output['cells'] if c['cell_type'] == 'code']
+    assert evidence['code_cells'] == len(code_cells)
+    assert [c['execution_count'] for c in code_cells] == list(range(1, len(code_cells) + 1))
+    assert not [o for c in code_cells for o in c.get('outputs', []) if o['output_type'] == 'error']
+    assert hashlib.sha256((ROOT / evidence['output_notebook']).read_bytes()).hexdigest() == evidence['output_sha256']
+    assert hashlib.sha256((ROOT / evidence['log_file']).read_bytes()).hexdigest() == evidence['log_sha256']
+    assert hashlib.sha256((ROOT / evidence['run_directory'] / 'artifacts.zip').read_bytes()).hexdigest() == evidence['artifacts_sha256']
+    assert notebook['metadata'].get('verified_execution') is None, 'Smoke must not inherit a full-run claim'
+    print(f'{path.name}: verified clean-kernel smoke, {len(code_cells)} continuous execution counts')
 
 
 def check_text(directory):
@@ -282,11 +313,16 @@ def main():
     parser.add_argument('--text-results', type=Path)
     parser.add_argument('--image-results', type=Path)
     parser.add_argument('--eda-results', type=Path)
+    parser.add_argument('--image-eda-results', type=Path)
     parser.add_argument('--require-executed', action='store_true')
+    parser.add_argument('--require-smoke', action='store_true')
     parser.add_argument('--verify-checkpoints', action='store_true')
     args = parser.parse_args()
     for path in NOTEBOOKS:
         check_notebook(path, args.require_executed)
+        if args.require_smoke:
+            check_smoke(path)
+            assert path.read_bytes() == (ROOT / 'pages/notebooks' / path.name).read_bytes()
         if args.require_executed:
             assert path.read_bytes() == (ROOT / 'pages/notebooks' / path.name).read_bytes()
     if args.text_results:
@@ -299,6 +335,16 @@ def main():
         if args.require_executed:
             eda_nb = ROOT / 'ipynb/text/sentimentanalysis_eda.ipynb'
             assert eda_nb.read_bytes() == (ROOT / 'pages/notebooks/sentimentanalysis_eda.ipynb').read_bytes()
+    if args.image_eda_results:
+        from validate_image_notebook_split import check_eda, preparation_rows
+        check_eda(args.image_eda_results)
+        if args.image_results:
+            assert preparation_rows(args.image_eda_results / 'split_manifest.csv') == preparation_rows(args.image_results / 'split_manifest_full.csv')
+        if args.require_executed:
+            eda_nb = ROOT / 'ipynb/image/intel_image_classification_eda.ipynb'
+            value = json.loads(eda_nb.read_text())['metadata']['verified_execution']
+            assert value['status'] == 'passed' and value['runtime'] == 'CPU' and not value['smoke_test']
+            assert eda_nb.read_bytes() == (ROOT / 'pages/notebooks' / eda_nb.name).read_bytes()
     if args.verify_checkpoints:
         for directory in (args.text_results, args.image_results):
             if directory:

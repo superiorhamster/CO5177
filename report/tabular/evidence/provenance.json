@@ -108,11 +108,189 @@
       "sha256": "66ab4b0b91384f6c709c8e22dcaae629b35137bb86adebcd9285e1d0f7648e0b"
     }
   ],
+  "body_font": "Times New Roman",
   "verification_scope": "Recorded outputs only; no new training or public Colab access test.",
   "notebook": "ipynb/tabular/Adult_Census_Income_Modeling_Updated.ipynb",
   "notebook_sha256": "1f06524affa2c0c5fa15d6dfa0fa6109ac51dbcec82d25f4de9c3db883190368",
   "seed": 42,
   "run_date": null,
   "derived_counts": "Full-precision metrics plus class support; matched against exported matrix image.",
-  "notebook_table_precision": "As displayed in saved outputs; no extra precision invented."
+  "notebook_table_precision": "As displayed in saved outputs; no extra precision invented.",
+  "pdf": {
+    "run_id": null,
+    "source_files": [
+      {
+        "file": "README.md",
+        "sha256": "4993f72fb83d32cae1f10dec2452fe2f26cfa174a644aa90195864c1cb4c1e1a"
+      },
+      {
+        "file": "evidence/confusion_counts_derived.csv",
+        "sha256": "3912ec5a19213b28919d7d09828c9bc5e13c601d99a60ca626d460e8c76e233a"
+      },
+      {
+        "file": "evidence/mlp_history_from_output.csv",
+        "sha256": "4cf4adf378cadfedbbc65168c49832f201cb4720d9b4fd5217e062c16f23d8df"
+      },
+      {
+        "file": "evidence/notebook_tables.json",
+        "sha256": "b602286163acaca4b88f7f7df0099600db977490e63334a4904e415e062a75fe"
+      },
+      {
+        "file": "evidence/notebook_text_outputs.json",
+        "sha256": "c86d4188f49014af4f8f3151148ff1bf398255289535ba1a1b61ff7c1cb6e4a8"
+      },
+      {
+        "file": "evidence/test_metrics.csv",
+        "sha256": "cf97cc97300a93bd2b220244e9257cb3a23f103de8948e57dfb907bc9cf9150d"
+      },
+      {
+        "file": "evidence/test_report_dummy.txt",
+        "sha256": "f92ce863ec8f3faf68f3c67525b8b48734439135f74423553da1335450c4676e"
+      },
+      {
+        "file": "evidence/test_report_knn.txt",
+        "sha256": "7aec0d9bb06af5e1287d0e7b0b2d3e38aaee6866ffd53b7acc425da87977b0b0"
+      },
+      {
+        "file": "evidence/test_report_mlp.txt",
+        "sha256": "d227b4fd382d733b87ce0f3aeba3847eb402cc52a22f86d4718009e7ac800b6c"
+      },
+      {
+        "file": "evidence/test_report_svm.txt",
+        "sha256": "be87b7ab71ab79ae9508ee1707c189263de897eaacca24423447baeb9da0cd2a"
+      },
+      {
+        "file": "evidence/test_report_xgboost.txt",
+        "sha256": "66ab4b0b91384f6c709c8e22dcaae629b35137bb86adebcd9285e1d0f7648e0b"
+      },
+      {
+        "file": "figures/categorical_by_income_train.png",
+        "sha256": "122a5dad218a892d80dded7f0ab8ded292687532954aae8e700ef5bf76e22f07"
+      },
+      {
+        "file": "figures/categorical_distributions_train.png",
+        "sha256": "9cb97161a8b60724af764ec2caffed96635c7d6e6337139c53beddae7dad08ce"
+      },
+      {
+        "file": "figures/cramers_v_train.png",
+        "sha256": "7dd2aee5cd3f44d96be8c93ea68ee1dee3f76ec6842a27c18aa3f96ad4866cf3"
+      },
+      {
+        "file": "figures/duplicates.png",
+        "sha256": "ce6e32d28cd1710e91eecf8f68809e4c2406d813f25f7772a989481b2c4a00cc"
+      },
+      {
+        "file": "figures/income_full.png",
+        "sha256": "00980cf3ba31f0bffd28d59984f6107921bb8082a36ef5c996a0b319f9c10208"
+      },
+      {
+        "file": "figures/income_train.png",
+        "sha256": "0c6562d222eebb5df8f11e174c98b4ed5fa9fedfc53466ca58727b59a68a4c4b"
+      },
+      {
+        "file": "figures/missing_values.png",
+        "sha256": "84c15445e252e9572e809256f0db4dde4d5c6ae6b4d606b51f86351f9a5f87e9"
+      },
+      {
+        "file": "figures/mlp_training_curves.png",
+        "sha256": "968bcef48d2cc5e4b6ae0274cba96b7ba41ca386f8b5ef07b19d2f38f8c33f77"
+      },
+      {
+        "file": "figures/numeric_by_income_train.png",
+        "sha256": "2169592e1f6d5ce1ed1f3ff48efbcaf073b63a63b69093e037986ffa4f2b4389"
+      },
+      {
+        "file": "figures/numeric_distributions_train.png",
+        "sha256": "d4f34f116cd30add56b44e5669906da50e267c1adf60a3dbf3c84b97bd45104a"
+      },
+      {
+        "file": "figures/pearson_train.png",
+        "sha256": "be41627983d3eaa7d863f2de72e14705c9fff47773c1286ecbea6c1209eba020"
+      },
+      {
+        "file": "figures/target_relevance_train.png",
+        "sha256": "4c0434f3d054946bf7018a479e7065be82e72c2ad84ef9a1229a1399d1209dbb"
+      },
+      {
+        "file": "figures/test_confusion_matrices.png",
+        "sha256": "020ad287c777cc3e82a37b6fe1ec9e8aacc04ec327d905488119fe87b0d156de"
+      },
+      {
+        "file": "figures/test_metrics_comparison.png",
+        "sha256": "f1c2a2e7250f45c954296e527bbba73f5c041ef90480a81f4e3917068ad43f67"
+      },
+      {
+        "file": "figures/test_roc.png",
+        "sha256": "2bc7a9d80d6172c772d0276d43229014cd50731b11182ea63850399bb6d6acea"
+      },
+      {
+        "file": "fonts/LICENSE.txt",
+        "sha256": "413d04ec30bd18229d755d2a640267300fd55881ba5b6f06145533d93ae1518a"
+      },
+      {
+        "file": "fonts/Times_New_Roman.ttf",
+        "sha256": "4e98adeff8ccc8ef4e3ece8d4547e288ff85fdc9c7ca711a4599c234874bbe86"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Bold.ttf",
+        "sha256": "4357b63cef20c01661a53c5dae70ffd20cb4765503aaed6d38b17a57c5a90bff"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Bold_Italic.ttf",
+        "sha256": "192e1b0d18e90334e999a99f8c32808d6a2e74b3698b8cd90c943c2249a46549"
+      },
+      {
+        "file": "fonts/Times_New_Roman_Italic.ttf",
+        "sha256": "c25ae529b4cecdbca148b6ccb862ee0abad770af8b1fd29c8dba619d1b8da78a"
+      },
+      {
+        "file": "hcmut.png",
+        "sha256": "370a473c28b0a76b64a0d9518483ddf196c18a6f096445c4a878db6adafb9e31"
+      },
+      {
+        "file": "main.tex",
+        "sha256": "58dacbf95e36750de44d57a9972c0eda58a387ccb0a842d822a43a39c24ccdcb"
+      },
+      {
+        "file": "report-style.tex",
+        "sha256": "3548888d3e127597e4c755a765765ec36170aaeb4ed033cea676495af88aa35a"
+      },
+      {
+        "file": "tables/tabular-capping.tex",
+        "sha256": "ab2f5d683f13261d2f15c997e2c458b891c41cd748d343127e68e602ad67e672"
+      },
+      {
+        "file": "tables/tabular-categorical.tex",
+        "sha256": "f833c04e5ef7ea7705e602c3c26cf420d8a601fee0a118e930f40fb0f170887d"
+      },
+      {
+        "file": "tables/tabular-confusion.tex",
+        "sha256": "afa7828c324611e544efeaf92b819e84d63ca19defbe56dbadf9d23fc9e84da0"
+      },
+      {
+        "file": "tables/tabular-imputation.tex",
+        "sha256": "0140406dc5313d7f2ffffa8ee64826c217252c5482ce9c759661ae2f28c3aca2"
+      },
+      {
+        "file": "tables/tabular-missing.tex",
+        "sha256": "f853919934a41bf1e79da1821e49aa9f391a5b6582957b05eedca71bd99dadb3"
+      },
+      {
+        "file": "tables/tabular-numeric.tex",
+        "sha256": "90f759b791a1e5933f6689a45eb8fcc2788528dbdd0a0f4d3720c474d7d358f0"
+      },
+      {
+        "file": "tables/tabular-relevance.tex",
+        "sha256": "88cfc5d7df505880eebdcb246036b1d5c2921bdf707b9a47342d077cff1c18ac"
+      },
+      {
+        "file": "tables/tabular-test.tex",
+        "sha256": "d6eb1525180cc4a72994b6fef3a2311e0ed1c3c4dddc49b74ec99051c0c3da71"
+      }
+    ],
+    "sha256": "382b5cd29e232722a8374556a68bfe4bac4f11b245faa9b0fd14069aa18bd8d5",
+    "pages": 18,
+    "file": "pages/reports/SlightSeek-Tabular-report.pdf",
+    "reviewed_utc": "2026-12-09T16:14:06.405940+00:00"
+  }
 }

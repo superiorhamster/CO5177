@@ -1,0 +1,9 @@
+{
+  "status": "failed",
+  "session": "co5177-cells-text",
+  "kind": "text",
+  "started_utc": "2026-12-09T03:31:38.881769+00:00",
+  "source_sha256": "01d05673cda2a780ef1b6e11ba0756b8cfdfd1c83cabe8befdf21e3e58f4a8bc",
+  "error": "Command '['colab', '--config', '/tmp/co5177-notebook-refactor-sessions.json', 'new', '-s', 'co5177-cells-text', '--gpu', 'T4']' returned non-zero exit status 1.",
+  "completed_utc": "2026-12-09T03:31:41.514790+00:00"
+}

@@ -1,0 +1,54 @@
+
+[colab] A new version of Colab CLI is available: 0.8.1 (current: 0.8.0)
+[colab] Run 'colab update' to update.
+[colab] To silence this check, set "enable_update_check": false in ~/.config/colab-cli/settings.json
+
+Executing notebook cell 3
+Executing notebook cell 5
+Executing notebook cell 7
+Executing notebook cell 9
+Executing notebook cell 11
+Executing notebook cell 13
+Executing notebook cell 15
+Executing notebook cell 17
+Executing notebook cell 20
+Executing notebook cell 22
+Executing notebook cell 24
+Executing notebook cell 26
+Executing notebook cell 28
+Executing notebook cell 30
+Executing notebook cell 32
+Executing notebook cell 34
+Executing notebook cell 38
+Executing notebook cell 40
+Executing notebook cell 42
+Executing notebook cell 44
+Executing notebook cell 46
+Executing notebook cell 48
+Executing notebook cell 50
+Executing notebook cell 52
+Executing notebook cell 54
+Executing notebook cell 56
+Executing notebook cell 58
+Executing notebook cell 60
+Executing notebook cell 64
+Executing notebook cell 66
+Executing notebook cell 68
+Executing notebook cell 70
+Executing notebook cell 72
+Executing notebook cell 74
+Executing notebook cell 76
+Executing notebook cell 78
+Executing notebook cell 80
+Executing notebook cell 82
+Executing notebook cell 84
+Executing notebook cell 88
+Executing notebook cell 90
+Executing notebook cell 92
+Executing notebook cell 94
+Executing notebook cell 96
+Executing notebook cell 98
+Executing notebook cell 100
+Executing notebook cell 102
+Executing notebook cell 104
+Passed: clean-kernel Colab execution and artifact collection.

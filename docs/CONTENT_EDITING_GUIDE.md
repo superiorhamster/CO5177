@@ -10,6 +10,10 @@ Use [requirements.md](../requirements.md) for submission rules and the [developm
 | Text | [text.html](../pages/projects/text.html) | [vlsp-sentiment/](../pages/assets/vlsp-sentiment/) | [sentimentanalysis.ipynb](../ipynb/text/sentimentanalysis.ipynb) | [sentimentanalysis.ipynb](../pages/notebooks/sentimentanalysis.ipynb) |
 | Image | [image.html](../pages/projects/image.html) | [intel-image/](../pages/assets/intel-image/) | [intel_image_classification_trained.ipynb](../ipynb/image/intel_image_classification_trained.ipynb) | [intel_image_classification_trained.ipynb](../pages/notebooks/intel_image_classification_trained.ipynb) |
 
+Image hiện có thêm notebook EDA chạy CPU: [nguồn EDA](../ipynb/image/intel_image_classification_eda.ipynb) và [bản tải EDA](../pages/notebooks/intel_image_classification_eda.ipynb). Notebook Image trong bảng trên chỉ còn chuẩn bị dữ liệu, train và evaluation trên T4. Hai notebook chạy độc lập và dùng cùng version dữ liệu, seed và quy tắc chia tập.
+
+Quy trình chạy và thu bằng chứng cho cả bốn notebook Text/Image nằm trong [hướng dẫn full](NOTEBOOK_FULL_RUN_GUIDE.md). Xem [quyết định thiết kế](NOTEBOOK_DESIGN_DECISIONS.md) để hiểu cách chia cell, các ngoại lệ độ dài và việc tách EDA khỏi train + eval. Chỉ cập nhật số liệu web sau khi lượt full tương ứng được xác minh; PDF cũ cần được ghi rõ là bản lịch sử.
+
 The Tabular figure folders are `EDA_result/` and `Model_result/`. The latter also contains [test_metrics.csv](../pages/assets/Adult_Census_Income_Results/Model_result/test_metrics.csv) and five text classification reports. The Tabular Colab output description mentions `Saved_models/`, which is ignored by Git and excluded from published links. The Text file `ipynb/text/sentimentanalysis_CO5177.ipynb` is separate from the source/download pair above.
 
 ## 2. Update the homepage or a report section

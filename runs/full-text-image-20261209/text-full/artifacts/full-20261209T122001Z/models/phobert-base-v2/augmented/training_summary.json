@@ -1,0 +1,73 @@
+{
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.8430659734524751,
+      "train_accuracy": 0.7767476822851416,
+      "train_macro_f1": 0.7741011130488157,
+      "train_eval_loss": 0.5780011862180371,
+      "val_loss": 0.6641133420751664,
+      "val_accuracy": 0.7369739478957916,
+      "val_macro_f1": 0.732785982682711
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.5686410757211539,
+      "train_accuracy": 0.8608118266098722,
+      "train_macro_f1": 0.8618043830982843,
+      "train_eval_loss": 0.39504397559870874,
+      "val_loss": 0.5955220715614981,
+      "val_accuracy": 0.7665330661322646,
+      "val_macro_f1": 0.7681127245418716
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.41316127943622233,
+      "train_accuracy": 0.9156852919067903,
+      "train_macro_f1": 0.915223910689399,
+      "train_eval_loss": 0.26449249607523234,
+      "val_loss": 0.5925612080999032,
+      "val_accuracy": 0.7905811623246493,
+      "val_macro_f1": 0.7875534561501483
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.2901403684700172,
+      "train_accuracy": 0.9510147832623402,
+      "train_macro_f1": 0.9509979874047358,
+      "train_eval_loss": 0.1734330734922694,
+      "val_loss": 0.6061419274486258,
+      "val_accuracy": 0.8006012024048096,
+      "val_macro_f1": 0.7989118411167596
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.21589547283788785,
+      "train_accuracy": 0.9666750187922827,
+      "train_macro_f1": 0.9667331265525397,
+      "train_eval_loss": 0.13163611183628585,
+      "val_loss": 0.617315850024651,
+      "val_accuracy": 0.8061122244488977,
+      "val_macro_f1": 0.8060244370482929
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.17442936659516384,
+      "train_accuracy": 0.9671761463292408,
+      "train_macro_f1": 0.967194492775636,
+      "train_eval_loss": 0.12933398700692367,
+      "val_loss": 0.6382301470455163,
+      "val_accuracy": 0.8041082164328658,
+      "val_macro_f1": 0.803188975744808
+    }
+  ],
+  "selected_epoch": 5,
+  "selection": "validation_macro_f1",
+  "parameters": 135000579,
+  "architecture": "PhoBERT-base-v2",
+  "dataset": "Augmented",
+  "train_seconds": 701.203067425,
+  "fit_mode": "stratified_validation_no_lineage",
+  "fit_rows": 7982,
+  "directory": "vlsp_oxford_results/full-20261209T122001Z/models/phobert-base-v2/augmented"
+}

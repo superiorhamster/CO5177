@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "session": "co5177-image-train-split",
+  "kind": "image",
+  "started_utc": "2026-12-09T04:14:33.477185+00:00",
+  "source_sha256": "a152637e288243074ac6a622af0f72b71a9d5fb1e6cbad5249de18b4e03f6a57",
+  "vm_released": true,
+  "completed_utc": "2026-12-09T04:18:56.061865+00:00"
+}

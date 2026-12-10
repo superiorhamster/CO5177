@@ -1,0 +1,9 @@
+{
+  "dataset_id": "puneet6060/intel-image-classification",
+  "dataset_version": 2,
+  "seed": 42,
+  "val_fraction": 0.2,
+  "cache_dir": "./intel_cache",
+  "output_dir": "./intel_eda_results",
+  "cpu_threads": 2
+}

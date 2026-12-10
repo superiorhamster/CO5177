@@ -4,16 +4,20 @@ Does not train models, modify notebooks, or publish website resources.
 Run from the repository root: python -B scripts/prepare_model_reports.py
 """
 
+import argparse
 import csv
+import gzip
 import hashlib
 import json
 import shutil
 from pathlib import Path
 
+from validate_oxford_notebooks import check_image, check_text
+
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = ROOT / "pages/assets/intel-image/oxford/20261120T092606Z"
-TEXT = ROOT / "pages/assets/vlsp-sentiment/oxford/20261123T082052Z"
-EDA = ROOT / "pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z"
+DEFAULT_IMAGE = ROOT / "pages/assets/intel-image/oxford/20261209T125454Z"
+DEFAULT_TEXT = ROOT / "pages/assets/vlsp-sentiment/oxford/20261209T122001Z"
+DEFAULT_EDA = ROOT / "pages/assets/vlsp-sentiment/eda-v2/20261209T122001Z"
 NAMES = {"mobilenet_v3_small": "MobileNetV3-Small", "vit_b_16": "ViT-B/16"}
 
 
@@ -39,22 +43,41 @@ def table(dest, name, caption, columns, rows, widths=None):
     (dest / "tables" / f"{name}.tex").write_text(tex)
 
 
+def prepare_fonts(dest):
+    font_dir = Path('/usr/share/fonts/truetype/msttcorefonts')
+    names = ('Times_New_Roman.ttf', 'Times_New_Roman_Bold.ttf',
+             'Times_New_Roman_Italic.ttf', 'Times_New_Roman_Bold_Italic.ttf')
+    for name in names:
+        target = dest / 'fonts' / name
+        if (font_dir / name).is_file():
+            shutil.copy2(font_dir / name, target)
+        elif not target.is_file():
+            raise FileNotFoundError(f'Missing Times New Roman font: {target}')
+    license_path = Path('/usr/share/doc/ttf-mscorefonts-installer/READ_ME!.gz')
+    if license_path.is_file():
+        with gzip.open(license_path, 'rt', encoding='cp1252') as stream:
+            (dest / 'fonts/LICENSE.txt').write_text(stream.read(), encoding='utf-8')
+    elif not (dest / 'fonts/LICENSE.txt').is_file():
+        raise FileNotFoundError('Times New Roman EULA must accompany the bundled fonts')
+    for old_font in (dest / 'fonts').glob('DejaVu*.ttf'):
+        old_font.unlink()
+
+
 def prepare(kind, source, figures, evidence, *, recorded_run=True):
+    execution = None
+    if recorded_run:
+        filename = "sentimentanalysis.ipynb" if kind == "text" else "intel_image_classification_trained.ipynb"
+        notebook = ROOT / "ipynb" / kind / filename
+        execution = json.loads(notebook.read_text())["metadata"]["verified_execution"]
+        assert execution["status"] == "passed" and execution["mode"] == "full"
+        assert execution["fresh_kernel"] and not execution["smoke_test"]
+        assert execution["run_id"] == source.name, "Report source differs from verified notebook run"
+        source_metadata = json.loads((source / "source.json").read_text())
+        assert source_metadata["notebook_sha256"] == hashlib.sha256(notebook.read_bytes()).hexdigest()
     dest = ROOT / "report" / kind
     for sub in ("figures", "tables", "evidence", "fonts"):
         (dest / sub).mkdir(parents=True, exist_ok=True)
-    # Bundle font faces so the standalone Overleaf package keeps Vietnamese glyphs.
-    font_dir = Path("/usr/share/fonts/truetype/dejavu")
-    for name in ("DejaVuSerif", "DejaVuSerif-Bold", "DejaVuSerif-Italic",
-                 "DejaVuSerif-BoldItalic", "DejaVuSansMono", "DejaVuSansMono-Bold"):
-        target = dest / "fonts" / (name + ".ttf")
-        if (font_dir / (name + ".ttf")).is_file():
-            shutil.copy2(font_dir / (name + ".ttf"), target)
-        elif not target.is_file():
-            raise FileNotFoundError(f"Missing bundled font: {target}")
-    license_path = Path("/usr/share/doc/fonts-dejavu-core/copyright")
-    if license_path.is_file():
-        shutil.copy2(license_path, dest / "fonts/LICENSE.txt")
+    prepare_fonts(dest)
     shutil.copy2(ROOT / "HCMUT_RP_template/SoftEng_252/hcmut.png", dest / "hcmut.png")
     shutil.copy2(ROOT / "report/model-report-style.tex", dest / "report-style.tex")
     manifest = []
@@ -64,25 +87,50 @@ def prepare(kind, source, figures, evidence, *, recorded_run=True):
             "source": str(original.relative_to(ROOT)), "copy": target,
             "sha256": hashlib.sha256(original.read_bytes()).hexdigest(),
         })
-    (dest / "evidence/provenance.json").write_text(json.dumps({
-        "run_id": source.name if recorded_run else None, "kind": kind, "files": manifest,
-        "verification_scope": "Recorded outputs only; no new training or public Colab access test.",
-    }, ensure_ascii=False, indent=2) + "\n")
+    provenance = {"run_id": source.name if recorded_run else None, "kind": kind, "files": manifest,
+                  "body_font": "Times New Roman",
+                  "verification_scope": "Recorded outputs only; no new training or public Colab access test."}
+    run_description = f"Evidence: saved outputs in {source.name}, seed 42; no run date asserted.\n"
+    if execution is not None:
+        eda_name = "sentimentanalysis_eda.ipynb" if kind == "text" else "intel_image_classification_eda.ipynb"
+        eda_notebook = ROOT / "ipynb" / kind / eda_name
+        eda_execution = json.loads(eda_notebook.read_text())["metadata"]["verified_execution"]
+        assert eda_execution["status"] == "passed" and eda_execution["runtime"] == "CPU"
+        assert eda_execution["batch_id"] == execution["batch_id"] and not eda_execution["smoke_test"]
+        (dest / "evidence/execution.json").write_text(json.dumps({
+            "training": execution, "eda": eda_execution,
+        }, ensure_ascii=False, indent=2) + "\n")
+        provenance.update({"batch_id": execution["batch_id"],
+            "verification_scope": "Fresh-kernel full Colab execution; metrics independently recomputed from predictions. Public Colab link access is separate.",
+            "notebooks": [{"source": str(path.relative_to(ROOT)),
+                           "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                          for path in (notebook, eda_notebook)]})
+        run_description = (f"Verified full experiment: {source.name}, seed 42, Colab T4 (09/12/2026).\n"
+                           "EDA ran independently on CPU in the same batch; see evidence/execution.json.\n")
+    (dest / "evidence/provenance.json").write_text(json.dumps(provenance, ensure_ascii=False, indent=2) + "\n")
     (dest / "README.md").write_text(
         f"# SlightSeek - {kind.title()} report\n\n"
         "Upload this folder as an Overleaf project. Select XeLaTeX and main.tex.\n"
-        "The fonts, figures and metric tables are included; no BibTeX step is needed.\n\n"
+        "Times New Roman (regular, bold, italic, bold italic), its EULA, figures and metric tables are included; no BibTeX step is needed.\n\n"
         "Local build: run `tectonic main.tex`, or `xelatex main.tex` twice.\n"
         "Edit prose in main.tex; layout is in report-style.tex.\n\n"
-        + (f"Recorded experiment: {source.name}, seed 42.\n" if recorded_run else
-         f"Evidence: saved outputs in {source.name}, seed 42; no run date asserted.\n")
+        + run_description
         + "See evidence/provenance.json for original paths and SHA-256 checksums.\n"
-        "The report does not claim a new training run or a new public Colab access check.\n"
+        "Report preparation does not retrain models or establish public Colab link access.\n"
     )
     return dest
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--text-results', type=Path, default=DEFAULT_TEXT)
+    parser.add_argument('--eda-results', type=Path, default=DEFAULT_EDA)
+    parser.add_argument('--image-results', type=Path, default=DEFAULT_IMAGE)
+    args = parser.parse_args()
+    IMAGE, TEXT, EDA = (path.resolve() for path in (args.image_results, args.text_results, args.eda_results))
+    check_image(IMAGE)
+    check_text(TEXT)
+    assert json.loads((EDA / 'source.json').read_text())['cpu_only']
     image_figs = [(IMAGE / "eda" / (f + ".png"), "figures/" + f + ".png") for f in (
         "eda-samples", "eda-geometry", "eda-quality", "eda-class-counts", "eda-transforms")]
     image_figs += [(IMAGE / "figures" / (f + ".png"), "figures/" + f + ".png") for f in (

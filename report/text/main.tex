@@ -23,13 +23,29 @@ tạo thành sáu cấu hình cùng đánh giá trên một tập test cố đ�
 
 Hai câu hỏi chính là: biểu diễn theo ngữ cảnh có cải thiện so với n-gram hoặc embedding từ;
 và phiên bản dữ liệu Augmented có mang lại lợi ích đo được trên test hay không.
-Kết quả lấy từ lần chạy \texttt{20261123T082052Z}, seed 42, Colab Tesla T4.
+Kết quả lấy từ lần chạy full \texttt{20261209T122001Z}, seed 42, Colab Tesla T4,
+được thực thi ngày 09/12/2026 trong kernel mới.
 EDA chạy riêng trên CPU, giúp chọn cách xử lý trước giai đoạn huấn luyện.
 Quá trình viết báo cáo không huấn luyện lại các mô hình.
 
+\subsection{Tổ chức notebook và cách chạy}
+Bộ Text gồm notebook EDA chạy CPU và notebook train + eval chạy T4.
+EDA tập trung vào đặc điểm dữ liệu và chẩn đoán biểu diễn; notebook chính giữ
+huấn luyện, chọn checkpoint, đánh giá, phân tích lỗi và giải thích dự đoán.
+Mỗi file tự tải và chuẩn bị dữ liệu, không cần biến hoặc tệp đầu ra từ kernel EDA.
+Luồng học khuyến nghị là đọc EDA trước; đây không phải phụ thuộc thực thi giữa hai file.
+
+Markdown giải thích mục tiêu trước code, import và cấu hình được tập trung ở đầu bài;
+các bước tải, kiểm toán, fit và đánh giá có cell riêng. Một số cell định nghĩa hàm
+hoặc setup dài hơn 30 dòng để giữ notebook tự chứa. Đây là ngoại lệ có ghi nhận,
+không phải yêu cầu kỹ thuật bắt buộc: có thể trích hàm nhỏ hoặc chuyển sang module
+nếu ưu tiên rút ngắn bài đọc. Text EDA không có cell trên 30 dòng; notebook chính
+có ba cell như vậy (setup 36 dòng, kiểm toán 41 dòng, điều phối huấn luyện 45 dòng).
+Các cell vẫn phải chạy tuần tự; kết quả full có số thực thi thật liên tục 1--48 và 1--89.
+
 \subsection{Nguồn, nhãn và quy mô}
 Nguồn sử dụng là bản dữ liệu \textit{VLSP Sentiment Dataset} trên Kaggle,
-handle \texttt{anhphmduy/vlsp-sentiment-dataset/versions/5} \cite{dataset}.
+handle \path{anhphmduy/vlsp-sentiment-dataset/versions/5} \cite{dataset}.
 Ba tệp đầu vào là train gốc, train tăng cường v2 và test.
 Các thống kê dưới đây mô tả bản dữ liệu đã sử dụng; không mặc định đồng nhất mọi bản phân phối VLSP.
 
@@ -185,7 +201,7 @@ AMP trên GPU và gradient clipping 1,0.
 Tất cả mạng dùng cross-entropy; checkpoint chọn theo validation macro-F1.
 
 \subsection{Độ đo và cách ghi thời gian}
-\metricsdefinition
+\metricsdefinition{}
 Ở đây $K=3$. Vì test có 350 mẫu/lớp, accuracy bằng macro-recall
 và weighted-F1 bằng macro-F1 trong các kết quả hiện tại.
 
@@ -212,10 +228,11 @@ checkpoint epoch 5; kết luận cuối vẫn dựa trên test chung sau chọn 
 
 \subsection{So sánh sáu cấu hình trên cùng test}
 \input{tables/text-test.tex}
-PhoBERT Base dẫn đầu, đạt accuracy 78,48\% và macro-F1 78,44\%.
-So với TF-IDF + LinearSVC Base, macro-F1 tăng 9,07 điểm phần trăm;
-so với CBOW + CNN + BiLSTM Base, tăng 11,15 điểm.
-Trên Base, số câu sai lần lượt là 226 với PhoBERT, 322 với SVC và 344 với CNN + BiLSTM.
+PhoBERT Augmented dẫn đầu, đạt accuracy 79,90\% và macro-F1 79,80\%.
+Trên Base, PhoBERT đạt accuracy 78,38\%, macro-F1 78,39\%;
+macro-F1 cao hơn TF-IDF + LinearSVC Base 9,01 điểm phần trăm
+và CBOW + CNN + BiLSTM Base 11,10 điểm khi tính từ giá trị chưa làm tròn.
+Trên Base, số câu sai lần lượt là 227 với PhoBERT, 322 với SVC và 344 với CNN + BiLSTM.
 Kết quả cho thấy lợi ích của pipeline PhoBERT trong cấu hình và dữ liệu đang xét,
 không chứng minh mọi Transformer luôn tốt hơn mọi mạng tuần tự.
 
@@ -223,20 +240,22 @@ không chứng minh mọi Transformer luôn tốt hơn mọi mạng tuần tự.
 PhoBERT đạt cao nhất ở cả Base lẫn Augmented.}{comparison}
 \input{tables/text-cost.tex}
 LinearSVC có thời gian fit ghi nhận dưới khoảng 1,1 giây,
-trong khi PhoBERT cần khoảng 365--706 giây theo định nghĩa đo ở Mục 4.
-CNN + BiLSTM mất khoảng 35--97 giây nhưng chưa vượt baseline SVC trong lần chạy này.
-Nếu ưu tiên chất lượng trong thực nghiệm hiện tại, PhoBERT Base là ứng viên tốt nhất;
+trong khi PhoBERT cần khoảng 382--701 giây theo định nghĩa đo ở Mục 4.
+CNN + BiLSTM mất khoảng 33--93 giây nhưng chưa vượt baseline SVC trong lần chạy này.
+Nếu ưu tiên chất lượng trong thực nghiệm hiện tại, PhoBERT Augmented là ứng viên tốt nhất;
 baseline SVC vẫn hữu ích khi cần cấu hình nhẹ và chi phí fit thấp.
 
 \subsection{Tác động của dữ liệu Augmented}
 \input{tables/text-delta.tex}
-Macro-F1 giảm ở cả ba pipeline: 0,85 điểm với SVC, 1,36 điểm với CNN + BiLSTM
-và 0,40 điểm với PhoBERT khi tính từ số liệu chưa làm tròn.
-Do đó, dữ liệu tăng cường hiện có chưa mang lại cải thiện trên test chung.
+Macro-F1 giảm 0,85 điểm phần trăm với SVC và 1,36 điểm với CNN + BiLSTM,
+nhưng tăng 1,41 điểm với PhoBERT khi tính từ số liệu chưa làm tròn.
+Lợi ích của dữ liệu Augmented trong lần chạy này phụ thuộc pipeline;
+không thể kết luận tăng cường cải thiện đồng đều mọi mô hình.
 
 Những khả năng cần kiểm tra gồm thay đổi phân phối biểu đạt, chất lượng nhãn
 và mối liên hệ giữa câu tăng cường với câu gốc.
-EDA cho thấy khác biệt tín hiệu ngôn ngữ, nhưng chưa có ablation hoặc lineage để xác định nguyên nhân giảm F1.
+EDA cho thấy khác biệt tín hiệu ngôn ngữ, nhưng chưa có ablation hoặc lineage
+để cô lập nguyên nhân thay đổi F1 ở từng pipeline.
 Không suy rộng kết quả một seed thành kết luận rằng augmentation nói chung không có ích.
 
 \subsection{Ma trận nhầm lẫn và chất lượng từng lớp}
@@ -246,18 +265,19 @@ Không suy rộng kết quả một seed thành kết luận rằng augmentation
 thứ tự nhãn $-1,0,+1$. Mỗi hàng có support 350.}\label{fig:confusion}
 \end{figure}
 \input{tables/text-classes.tex}
-Với PhoBERT Base, F1 lớp trung lập là 73,16\%, thấp hơn tiêu cực (78,74\%)
-và tích cực (83,43\%). Trong 350 câu tiêu cực, 62 câu bị dự đoán trung lập;
-trong 350 câu trung lập, 44 câu bị dự đoán tiêu cực và 47 câu bị dự đoán tích cực.
+Với PhoBERT Base, F1 lớp trung lập là 73,21\%, thấp hơn tiêu cực (78,29\%)
+và tích cực (83,66\%). Trong 350 câu tiêu cực, 63 câu bị dự đoán trung lập;
+trong 350 câu trung lập, 48 câu bị dự đoán tiêu cực và 41 câu bị dự đoán tích cực.
 Ranh giới trung lập với các câu pha trộn khen/chê là vùng cần kiểm tra thêm.
 
-Ở PhoBERT Augmented, recall trung lập giảm từ 74,00\% xuống 68,86\%,
-trong khi recall tiêu cực tăng từ 75,14\% lên 78,86\%.
-Một thay đổi có thể cải thiện lớp này và làm kém lớp khác; macro-F1 tổng hợp cho biết
-mức cân bằng giữa các lớp chưa được cải thiện.
+Ở PhoBERT Augmented, recall trung lập giảm từ 74,57\% xuống 71,71\%,
+trong khi recall tiêu cực tăng từ 75,71\% lên 80,29\% và recall tích cực
+tăng từ 84,86\% lên 87,71\%. F1 trung lập vẫn tăng từ 73,21\% lên 73,82\%
+nhờ precision cao hơn. Macro-F1 tổng thể tăng, nhưng điều đó không có nghĩa
+mọi độ đo của mọi lớp đều tăng; cần đọc cùng precision, recall và ma trận nhầm lẫn.
 
 \subsection{Ví dụ lỗi và giải thích dự đoán}
-PhoBERT Augmented dự đoán sai 229/1.050 câu; ba ví dụ từ bảng dự đoán lưu sẵn:
+PhoBERT Augmented dự đoán sai 211/1.050 câu; ba ví dụ từ bảng dự đoán của lượt full mới:
 \begin{description}
 \item[\texttt{test-10}, thật $-1$, đoán $0$:] ``Rất đẹp, nhưng phù hợp với đeo cổ chân người Việt hơn.''
 Từ khen đầu câu đi kèm hàm ý chê ở vế sau; chỉ nhìn từ cảm xúc riêng lẻ có thể bỏ lỡ ý toàn câu.
@@ -283,10 +303,11 @@ Hai hình minh họa được giữ trong gói nguồn ở độ phân giải g�
 giá trị dương thể hiện hỗ trợ lớp đó trong phép thử này.}{deletion}
 
 \section{Tổng kết và hướng mở rộng}
-PhoBERT-base-v2 trên Base đạt macro-F1 cao nhất 78,44\% và accuracy 78,48\%.
+PhoBERT-base-v2 trên Augmented đạt macro-F1 cao nhất 79,80\% và accuracy 79,90\%.
 LinearSVC là baseline nhanh, đạt macro-F1 69,38\%; CNN + BiLSTM Base đạt 67,29\%.
-Phiên bản Augmented chưa cải thiện kết quả của bất kỳ pipeline nào trên test chung.
-Phát hiện này trả lời trực tiếp câu hỏi thực nghiệm về lợi ích dữ liệu tăng cường hiện có.
+Phiên bản Augmented cải thiện PhoBERT khoảng 1,41 điểm phần trăm macro-F1,
+nhưng làm giảm SVC và CNN + BiLSTM. Kết quả trả lời câu hỏi thực nghiệm theo từng pipeline,
+không suy rộng rằng augmentation luôn có lợi hoặc luôn có hại.
 
 Giới hạn gồm một seed, chưa báo khoảng tin cậy, thiếu lineage,
 validation khác nhau giữa Base/Augmented, đuôi câu dài bị cắt và OOV pretrained CBOW.
@@ -303,24 +324,29 @@ Những nội dung này là đề xuất nghiên cứu tiếp theo, chưa phải
 Notebook EDA: \path{ipynb/text/sentimentanalysis_eda.ipynb};
 notebook huấn luyện: \path{ipynb/text/sentimentanalysis.ipynb}.
 Nguồn hình EDA và bảng chẩn đoán là
-\path{pages/assets/vlsp-sentiment/eda-v2/20261123T082052Z/};
+\path{pages/assets/vlsp-sentiment/eda-v2/20261209T122001Z/};
 nguồn kết quả mô hình là
-\path{pages/assets/vlsp-sentiment/oxford/20261123T082052Z/}.
+\path{pages/assets/vlsp-sentiment/oxford/20261209T122001Z/}.
 Gói nguồn chứa CSV tổng hợp, từng lớp, kiểm toán và metadata trong \path{evidence/};
 \path{evidence/provenance.json} lưu đường dẫn và SHA-256 bản sao.
 
 Tái lập cần dữ liệu Kaggle v5, file CBOW, PyVi, Java/VnCoreNLP,
 Transformers và pretrained PhoBERT; EDA dùng CPU, huấn luyện dùng T4.
-Đặt seed 42, giữ giới hạn chuỗi và cấu hình như báo cáo, chạy EDA trước rồi notebook chính.
-Output lưu trong kho ghi nhận lần chạy ngày 23/11/2026.
-Việc biên soạn chỉ đối chiếu bằng chứng đã lưu; chưa xác nhận mới quyền truy cập Colab công khai
-hoặc một phiên Run all hiện tại.
+Đặt seed 42, giữ giới hạn chuỗi và cấu hình như báo cáo; EDA và notebook chính chạy độc lập.
+PhoBERT cần quyền truy cập pretrained gốc trên Hugging Face hoặc một snapshot gốc
+được cấp quyền qua \texttt{PHOBERT\_MODEL\_PATH}; không dùng checkpoint đã fine-tune thay thế.
+Lượt full ngày 09/12/2026 chạy đủ dữ liệu với \texttt{NOTEBOOK\_SMOKE=0} trong kernel mới.
+Metrics được tính lại từ CSV, kiểm tra nạp checkpoint và SHA-256 của tám tệp
+checkpoint/preprocessor đã đạt; thông tin thực thi nằm trong \path{evidence/execution.json}.
+Quyền truy cập liên kết Colab công khai là kiểm tra riêng; bản GitHub chỉ nhận cập nhật sau phát hành.
 
 Thông tin đóng góp được công bố: Phạm Duy Anh (2310139) phụ trách chính Text và Image;
 Nguyễn Phan Tuấn Duy (2310491) phụ trách chính Tabular và Text.
 Báo cáo này trình bày phần Text của nhóm SlightSeek, không tự gán tỷ lệ đóng góp chưa được xác nhận.
 
 \begin{thebibliography}{9}
+\small\raggedright
+\setlength{\itemsep}{2pt}
 \bibitem{dataset} \textit{VLSP Sentiment Dataset}. Kaggle, bản phân phối
 \texttt{anhphmduy/vlsp-sentiment-dataset}, phiên bản 5 dùng trong thực nghiệm.
 \url{https://www.kaggle.com/datasets/anhphmduy/vlsp-sentiment-dataset}.

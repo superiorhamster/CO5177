@@ -1,6 +1,7 @@
 """Exercise leakage/lineage edge cases using the functions embedded in the Text notebook."""
 from __future__ import annotations
 
+import ast
 import json
 import re
 import tempfile
@@ -16,12 +17,20 @@ from sklearn.model_selection import StratifiedGroupKFold
 def main(notebook_path):
     notebook = json.loads(Path(notebook_path).read_text())
     sources = [''.join(cell['source']) for cell in notebook['cells'] if cell['cell_type'] == 'code']
-    normalization = next(source for source in sources if 'def audit_inputs(' in source).split('cleaned, audit =')[0].split('assert all(sha256_file')[0]
-    splitting = next(source for source in sources if 'def partition_frames(' in source).split('lineage_path =')[0]
+    required = {'normalize_text', 'text_key', 'audit_inputs', 'read_lineage',
+                'unique_texts', 'partition_frames'}
+    definitions = [node for source in sources for node in ast.parse(source).body
+                   if isinstance(node, ast.FunctionDef) and node.name in required]
+    assert {node.name for node in definitions} == required
     namespace = dict(np=np, pd=pd, re=re, unicodedata=unicodedata, groupby=groupby,
                      StratifiedGroupKFold=StratifiedGroupKFold, SEED=42, LABELS=[-1, 0, 1])
-    exec(normalization, namespace)
-    exec(splitting, namespace)
+    for source in sources:
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and
+                    target.id == 'PREPROCESSING_VERSION' for target in node.targets):
+                namespace['PREPROCESSING_VERSION'] = ast.literal_eval(node.value)
+    for definition in definitions:
+        exec(compile(ast.Module(body=[definition], type_ignores=[]), str(notebook_path), 'exec'), namespace)
 
     def frame(rows, name):
         value = pd.DataFrame(rows, columns=['label', 'text'])

@@ -1,0 +1,123 @@
+{
+  "training": {
+    "status": "passed",
+    "mode": "full",
+    "smoke_test": false,
+    "fresh_kernel": true,
+    "run_id": "20261209T122001Z",
+    "batch_id": "20261209T120317Z",
+    "runtime": "T4",
+    "gpu": "Tesla T4",
+    "seed": 42,
+    "code_cells": 89,
+    "completed_utc": "2026-12-09T12:54:54.000518+00:00",
+    "executed_utc": "2026-12-09T12:54:54.000518+00:00",
+    "recorded_utc": "2026-12-09T12:54:54.129107+00:00",
+    "source_sha256": "2c82fc1d013246e95ced0cc8ef80a5196d55fdd8c9abc235e39c7b1312b63085",
+    "output_sha256": "1888bd88a53f5ce0da2aa03ee2f562de2cf1c3f38fdae9f9f4b539bcd5a9bff1",
+    "log_sha256": "073d4fdc4da3a066179a07f321e161176a4223cc0d8c8d1126ab5c24384133cc",
+    "log_file": "runs/full-text-image-20261209/text-full/execution-log.txt",
+    "artifacts_sha256": "05766a9cf5294b153b9acb9920b8d92dd55953874829a0219d3213d5895098ca",
+    "verification_sha256": "9321d149ecbc12f510e64ce382c10b34c716151958c5fe0bec594c7979c2cffc",
+    "output_notebook": "runs/full-text-image-20261209/text-full/sentimentanalysis_output.ipynb",
+    "run_directory": "runs/full-text-image-20261209/text-full",
+    "pretrained_source": {
+      "repository": "vinai/phobert-base-v2",
+      "revision": "86cd7fd4c148980922ac11a2cf5e257f2ba639e1",
+      "files": [
+        {
+          "file": "config.json",
+          "bytes": 678,
+          "sha256": "26d21a304fdea8fada88e7c6b7c7fef15c902c690bfb0fa47f60bdb61c68307a"
+        },
+        {
+          "file": "vocab.txt",
+          "bytes": 895321,
+          "sha256": "dffd7543c401fb6567253ae7c3313004532c33d062525250049c616544bad777"
+        },
+        {
+          "file": "bpe.codes",
+          "bytes": 1135173,
+          "sha256": "9dfe53fb8abbddd3387da99641c36e00bee757a3679aad9cf0a7cdc4b30f6ef8"
+        },
+        {
+          "file": "pytorch_model.bin",
+          "bytes": 540322347,
+          "sha256": "7ba09eb4c244a5b3a49ad76d52d129ac085b61f5c6287de7f99508b02be589f9"
+        }
+      ]
+    },
+    "presentation_updates": [
+      {
+        "cell_index": 1,
+        "change": "Update verification status after full execution"
+      }
+    ],
+    "code_sources_sha256": "c7f461d53cc057c936cac3f9c2a11177a579a3c91057f75b03d4367aa67b6d63",
+    "output_cleanup": {
+      "removed_progress_fragments": 85,
+      "raw_output_preserved": "sentimentanalysis_output.ipynb"
+    },
+    "execution_method": "Colab nbclient, fresh child kernel, real execution counts, SHA-256 chunk collection",
+    "checkpoints_sha256": "f2e59dbf6b0f47d3eca33d2739eb8c8acffe3e2a4fe4296a92d66fd3b28092b4",
+    "cells_sha256": "7c3d08c4f730d85430f5e23dacd987967423a792cda904292f054aaf345331b1"
+  },
+  "eda": {
+    "status": "passed",
+    "mode": "full",
+    "smoke_test": false,
+    "fresh_kernel": true,
+    "run_id": "20261209T120322Z",
+    "batch_id": "20261209T120317Z",
+    "runtime": "CPU",
+    "gpu": null,
+    "seed": 42,
+    "code_cells": 48,
+    "completed_utc": "2026-12-09T12:06:20.343924+00:00",
+    "executed_utc": "2026-12-09T12:06:20.343924+00:00",
+    "recorded_utc": "2026-12-09T12:06:22.151810+00:00",
+    "source_sha256": "3db45d00fd18a3c042a9f5f73f1fa9506b39546e81a64b3bc30ed51d665a0706",
+    "output_sha256": "322b98a1bde7dc28105953cfdba37dfc3567f18fb17c6d5d02ba1fd9da39c49f",
+    "log_sha256": "ffd5e53a4d73b290e2a7aad8d6a8eb1cd369d6cd24ce7ef454c6bcf3df952663",
+    "log_file": "runs/full-text-image-20261209/text-eda/execution-log.txt",
+    "artifacts_sha256": "2769cd4317b923dae9637399f1d10f1a1d9cab49d1cd1aa84e3f4c1899da2b76",
+    "verification_sha256": "8682c7fcb0c3b93c28bb8780afa8efe7e8a08218e2b52fb59ed40f316fad399a",
+    "output_notebook": "runs/full-text-image-20261209/text-eda/sentimentanalysis_eda_output.ipynb",
+    "run_directory": "runs/full-text-image-20261209/text-eda",
+    "pretrained_source": {
+      "repository": "vinai/phobert-base-v2",
+      "revision": "86cd7fd4c148980922ac11a2cf5e257f2ba639e1",
+      "files": [
+        {
+          "file": "config.json",
+          "bytes": 678,
+          "sha256": "26d21a304fdea8fada88e7c6b7c7fef15c902c690bfb0fa47f60bdb61c68307a"
+        },
+        {
+          "file": "vocab.txt",
+          "bytes": 895321,
+          "sha256": "dffd7543c401fb6567253ae7c3313004532c33d062525250049c616544bad777"
+        },
+        {
+          "file": "bpe.codes",
+          "bytes": 1135173,
+          "sha256": "9dfe53fb8abbddd3387da99641c36e00bee757a3679aad9cf0a7cdc4b30f6ef8"
+        }
+      ],
+      "tokenizer_only": true
+    },
+    "presentation_updates": [
+      {
+        "cell_index": 1,
+        "change": "Update verification status after full execution"
+      }
+    ],
+    "code_sources_sha256": "0e53ee5ee7825416d94ba7aad6aa7d3c7b39687292ea9b314c81650492de8452",
+    "output_cleanup": {
+      "removed_progress_fragments": 55,
+      "raw_output_preserved": "sentimentanalysis_eda_output.ipynb"
+    },
+    "execution_method": "Colab nbclient, fresh child kernel, real execution counts, SHA-256 chunk collection",
+    "cells_sha256": "d360aa2caee280e257bdcd4de371d16c5aee62e6ab9eb32241ecb210d044f761"
+  }
+}

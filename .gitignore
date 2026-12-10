@@ -43,3 +43,5 @@ Desktop.ini
 
 # Selected trained weights are local artifacts; reports publish metrics and figures.
 /runs/**/selected-checkpoints.zip
+/runs/**/selected-checkpoints.zip.partial
+/runs/**/.download-part-*

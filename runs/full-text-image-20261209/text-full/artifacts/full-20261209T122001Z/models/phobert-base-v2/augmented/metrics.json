@@ -1,0 +1,16 @@
+{
+  "architecture": "PhoBERT-base-v2",
+  "dataset": "Augmented",
+  "accuracy": 0.799047619047619,
+  "balanced_accuracy": 0.7990476190476191,
+  "macro_precision": 0.7977309777309777,
+  "macro_recall": 0.7990476190476191,
+  "macro_f1": 0.797956738250856,
+  "weighted_f1": 0.797956738250856,
+  "mcc": 0.6989519141271837,
+  "polarity_reversal_rate": 0.047142857142857146,
+  "support": 1050,
+  "parameters": 135000579,
+  "train_seconds": 701.203067425,
+  "inference_seconds": 4.724057441000014
+}

@@ -27,7 +27,11 @@ def is_number(val):
     s = str(val).strip()
     if not s:
         return False
-    s = s.rstrip('%').replace('.', '').replace(',', '.')
+    s = s.rstrip('%')
+    if re.fullmatch(r'[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?', s):
+        s = s.replace(',', '')
+    else:
+        s = s.replace(',', '.')
     try:
         float(s)
         return True
@@ -64,16 +68,33 @@ def figure(path, caption):
             f'loading="lazy" decoding="async" alt="{esc(caption)}"></a><figcaption>{esc(caption)}</figcaption></figure>')
 
 
-def resources(old, notebook_name, date):
+def resources(old, notebook_name, date, run_id):
     section = re.search(r'<section id="resources".*?</section>', old, re.S).group()
-    colab = re.search(r'href="(https://colab.research.google.com/[^"]+)"', section)
-    old_link = (f'<a class="text-link" href="{colab[1]}">Mở notebook trên Colab ↗</a> ' if colab else '')
+    links = re.findall(r'href="(https://colab.research.google.com/[^"]+)"', section)
+    colab = next((link for link in links if link.split('?', 1)[0].endswith('/' + notebook_name)), None)
+    old_link = (f'<a class="text-link" href="{colab}">Mở notebook trên Colab ↗</a> ' if colab else '')
     # Preserve PDF and video resource rows, including their actual statuses/URLs.
     remaining = re.search(r'(<div class="resource-item">\s*<div>\s*<h3>PDF report</h3>.*?)</section>', section, re.S)[1]
+    kind = 'text' if notebook_name == 'sentimentanalysis.ipynb' else 'image'
+    report_root = ROOT / 'report' / kind
+    provenance_path = report_root / 'evidence/provenance.json'
+    pdf_path = ROOT / 'pages/reports' / f'SlightSeek-{kind.title()}-report.pdf'
+    provenance = json.loads(provenance_path.read_text()) if provenance_path.is_file() else {}
+    pdf = provenance.get('pdf', {})
+    current_pdf = (provenance.get('run_id') == run_id and pdf_path.is_file()
+                   and pdf.get('sha256') == hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+                   and bool(pdf.get('source_files'))
+                   and all((report_root / item['file']).is_file()
+                           and hashlib.sha256((report_root / item['file']).read_bytes()).hexdigest() == item['sha256']
+                           for item in pdf['source_files']))
+    remaining = re.sub(r'<p(?: class="pdf-run-status")?>\s*PDF (?:là bản lịch sử|được đồng bộ).*?</p>', '', remaining, flags=re.S)
+    pdf_status = (f'PDF được đồng bộ với lượt full ngày {esc(date)}; nguồn LaTeX, hình và số liệu đã đối chiếu checksum.'
+                  if current_pdf else 'PDF là bản lịch sử, chưa cập nhật theo lượt full mới; xem kết quả hiện hành trong báo cáo web và notebook.')
+    remaining = remaining.replace('<h3>PDF report</h3>', f'<h3>PDF report</h3><p class="pdf-run-status">{pdf_status}</p>')
     return (f'<section id="resources" class="resources" aria-labelledby="resources-title">'
             f'<div class="compact-heading"><h2 id="resources-title">Tài liệu bài tập</h2>'
-            f'<p>Notebook có output Run all mới trên Colab T4 ngày {esc(date)}. Colab mở notebook từ nhánh main trên GitHub.</p></div>'
-            f'<div class="resource-item"><div><h3>Notebook</h3><p>Đủ 11 mục theo mẫu Oxford Pets; output và kết luận từ lần chạy mới.</p></div>'
+            f'<p>Notebook tải xuống có output full đã xác minh trên Colab T4 ngày {esc(date)}. Liên kết Colab đọc nhánh main và chỉ nhận bản mới sau khi phát hành.</p></div>'
+            f'<div class="resource-item"><div><h3>Notebook</h3><p>Notebook train + eval chạy độc lập; output và kết luận từ lượt full mới.</p></div>'
             f'<div class="resource-actions">{old_link}<a class="text-link" href="../notebooks/{notebook_name}" download>'
             f'Tải notebook có output (.ipynb)</a></div></div>{remaining}</section>')
 
@@ -86,6 +107,22 @@ def section(identifier, title, body, step):
 
 def run_date(run_id):
     return datetime.strptime(run_id, '%Y%m%dT%H%M%SZ').replace(tzinfo=ZoneInfo('UTC')).astimezone(ZoneInfo('Asia/Ho_Chi_Minh')).strftime('%d/%m/%Y')
+
+
+def notebook_design(kind):
+    names = (('sentimentanalysis_eda.ipynb', 'sentimentanalysis.ipynb') if kind == 'text'
+             else ('intel_image_classification_eda.ipynb', 'intel_image_classification_trained.ipynb'))
+    code = [[cell for cell in json.loads((ROOT / 'ipynb' / kind / name).read_text())['cells']
+             if cell['cell_type'] == 'code'] for name in names]
+    long_counts = [sum(len(''.join(cell['source']).splitlines()) > 30 for cell in cells) for cells in code]
+    return ('<h3 id="notebook-design-title">Tổ chức notebook và cách chạy</h3>'
+            f'<p>EDA chạy đủ dữ liệu trên CPU ({len(code[0])} cell code); train + eval chạy T4 ({len(code[1])} cell code). '
+            'Hai notebook tự tải và chuẩn bị dữ liệu, chạy độc lập từ trên xuống; không cần mang biến từ kernel EDA sang. '
+            'EDA khảo sát dữ liệu; đường học, đánh giá, lỗi và giải thích mô hình nằm trong train + eval.</p>'
+            '<p>Markdown giải thích trước code; import và cấu hình tập trung ở đầu bài, các bước thao tác chia theo nhiệm vụ. '
+            f'Có {long_counts[0]} cell EDA và {long_counts[1]} cell train + eval dài hơn 30 dòng, thuộc setup/cấu hình hoặc định nghĩa hàm. '
+            'Các ngoại lệ giữ notebook tự chứa khi upload lên Colab; vẫn có thể trích hàm nhỏ hoặc module nếu ưu tiên bài đọc ngắn hơn. '
+            'Số thực thi full lấy từ kernel mới; thông báo hoàn tất không thay cho kiểm tra artifacts.</p>')
 
 
 def install_report(kind, inner, old, asset_dir, notebook_name):
@@ -264,7 +301,8 @@ def text_report(source, eda_source=None):
                   f'đạt macro-F1 cao nhất {100 * float(best["macro_f1"]):.2f}%, accuracy {100 * float(best["accuracy"]):.2f}%.</p>'
                   '<p>Một seed, nguồn augmentation và khả năng gần trùng còn hạn chế kết luận. Các số liệu mô tả lần chạy hiện tại; không suy ra mọi augmentation đều có ích. '
                   'Tiếp theo có thể bổ sung lineage, chạy nhiều seed và kiểm tra thủ công các cặp nhãn nhầm.</p>'
-                  f'<p>{downloads}</p><p>Nhóm SlightSeek: Phạm Duy Anh (2310139), Nguyễn Phan Tuấn Duy (2310491).</p>')
+                  + notebook_design('text')
+                  + f'<p>{downloads}</p><p>Nhóm SlightSeek: Phạm Duy Anh (2310139), Nguyễn Phan Tuấn Duy (2310491).</p>')
     previous_path = ROOT / 'pages/assets/vlsp-sentiment/oxford/20261120T161056Z/summary.csv'
     if previous_path.exists():
         previous = {(r['architecture'],r['dataset']):r for r in read_csv(previous_path)}
@@ -276,11 +314,11 @@ def text_report(source, eda_source=None):
             comparisons.append([row['architecture'],row['dataset'],old_f1,f'{100*float(row["macro_f1"]):.2f}',delta])
         conclusion += table(['Mô hình', 'Tập', 'F1 cũ (%)', 'F1 mới (%)', 'Chênh lệch (điểm %)'], comparisons, 'Đối chiếu pipeline trước ngày 20/11/2026')
         conclusion += '<p>Dấu — nghĩa pipeline không có đối ứng trong lần chạy cũ. Thay đổi đồng thời kiến trúc, xử lý, đặc trưng và mẫu fit; đối chiếu này mô tả kết quả, không cô lập tác động từng thay đổi. <a href="../assets/vlsp-sentiment/oxford/20261120T161056Z/summary.csv">CSV lần chạy trước</a>.</p>'
-    resource_html = resources(old, 'sentimentanalysis.ipynb', date)
+    resource_html = resources(old, 'sentimentanalysis.ipynb', date, run_id)
     if eda_destination is not None:
         if compact_eda:
             resource_html = resource_html.replace('<h3>Notebook</h3>', '<h3>Bước 2 · Notebook chính (T4 GPU)</h3>').replace(
-                '<p>Đủ 11 mục theo mẫu Oxford Pets; output và kết luận từ lần chạy mới.</p>',
+                '<p>Notebook train + eval chạy độc lập; output và kết luận từ lượt full mới.</p>',
                 '<p>Chạy trên Web Colab chọn runtime <strong>T4 GPU</strong> → <em>Run all</em>: xử lý dữ liệu thuần túy, huấn luyện 3 pipeline và đánh giá đầy đủ.</p>'
             )
             eda_row = '<div class="resource-item"><div><h3>Bước 1 · Notebook EDA (CPU)</h3><p>Chạy trên Web Colab bằng runtime <strong>CPU</strong> → <em>Run all</em>: 4 biểu đồ trọng tâm, phân tích tín hiệu và ngầm định chốt quy tắc xử lý.</p></div><div class="resource-actions"><a class="text-link" href="https://colab.research.google.com/github/superiorhamster/CO5177/blob/main/ipynb/text/sentimentanalysis_eda.ipynb">Mở EDA trên Colab ↗</a> <a class="text-link" href="../notebooks/sentimentanalysis_eda.ipynb" download>Tải notebook EDA có output</a></div></div>'
@@ -299,8 +337,14 @@ def text_report(source, eda_source=None):
     install_report('text', inner, old, destination, 'sentimentanalysis.ipynb')
 
 
-def image_report(source):
+def image_report(source, eda_source=None):
     check_image(source)
+    if eda_source is not None:
+        from validate_image_notebook_split import check_eda, preparation_rows
+        check_eda(eda_source)
+        assert preparation_rows(eda_source / 'split_manifest.csv') == preparation_rows(source / 'split_manifest_full.csv')
+    elif not (source / 'eda').is_dir():
+        raise ValueError('Image train + eval đã tách EDA; cần --image-eda-results.')
     verification = json.loads((source / 'verification.json').read_text())
     assert not verification['smoke_test']
     execution = json.loads((ROOT / 'ipynb/image/intel_image_classification_trained.ipynb').read_text())['metadata']['verified_execution']
@@ -308,6 +352,13 @@ def image_report(source):
     date = run_date(run_id)
     destination = ROOT / 'pages/assets/intel-image/oxford' / run_id
     copy_evidence(source, destination)
+    if eda_source is not None:
+        copy_evidence(eda_source / 'eda', destination / 'eda')
+        for filename in ['preprocessing_recommendations.csv', 'class_counts_raw.csv', 'image_audit.csv']:
+            shutil.copy2(eda_source / filename, destination / 'eda' / filename)
+        eda_execution = json.loads((ROOT / 'ipynb/image/intel_image_classification_eda.ipynb').read_text())['metadata']['verified_execution']
+        execution = {**execution, 'eda_execution': eda_execution}
+        shutil.copy2(ROOT / 'ipynb/image/intel_image_classification_eda.ipynb', ROOT / 'pages/notebooks/intel_image_classification_eda.ipynb')
     (destination / 'source.json').write_text(json.dumps(execution, ensure_ascii=False, indent=2) + '\n')
     info = json.loads((source / 'dataset_source.json').read_text())
     rows = read_csv(source / 'model_comparison.csv')
@@ -318,7 +369,7 @@ def image_report(source):
     hero = ('<nav class="breadcrumb" aria-label="Điều hướng phân cấp"><a href="../../index.html">Trang chủ</a> / Image</nav>'
             '<section class="project-hero" aria-labelledby="project-title"><div><p class="eyebrow">CO5177 / IMAGE / SLIGHTSEEK</p>'
             '<h1 id="project-title">Phân loại ảnh cảnh Intel — MobileNetV3-Small và ViT-B/16</h1>'
-            '<p class="hero-description">Hai mô hình pretrained trên cùng sáu lớp; notebook theo 11 bước Oxford Pets, từ dữ liệu đến Grad-CAM.</p>'
+            '<p class="hero-description">Hai mô hình pretrained trên cùng sáu lớp; EDA CPU và train + eval T4 tách riêng, chạy độc lập.</p>'
             f'<p class="status-badge">Đã Run all mới từ pretrained weights · Colab T4 · {date} · seed 42</p></div></section>')
     dataset = (f'<p>Intel Image Classification v{info["resolved_version"]}; các lớp {esc(", ".join(info["class_names"]))}. '
                f'Tập gốc có {info["loaded_splits"]["train"]:,} ảnh train và {info["loaded_splits"]["test"]:,} ảnh test. '
@@ -381,7 +432,8 @@ def image_report(source):
                   f'đạt macro-F1 cao nhất {100 * float(best["macro_f1"]):.2f}%, accuracy {100 * float(best["accuracy"]):.2f}%.</p>'
                   '<p>Một seed, hash pixel chưa bao quát gần trùng và crop có thể bỏ nội dung. Các thí nghiệm tiếp theo có thể chạy nhiều seed, '
                   'kiểm tra gần trùng và chọn crop/augmentation bằng validation.</p>'
-                  '<h3 id="evidence-sources-title">Nguồn và kiểm chứng</h3>'
+                  + notebook_design('image')
+                  + '<h3 id="evidence-sources-title">Nguồn và kiểm chứng</h3>'
                   '<p>Notebook kiểm tra checkpoint, history, dự đoán và confusion matrix; metrics trên website được tính lại từ CSV.</p>'
                   f'<p><a href="{asset_base}/model_comparison.csv" download>CSV so sánh</a> · '
                   f'<a href="{asset_base}/overall_metrics.csv" download>CSV ba split</a> · '
@@ -389,7 +441,16 @@ def image_report(source):
                   f'<a href="{asset_base}/source.json" download>Thông tin lần chạy</a> · '
                   f'<a href="{asset_base}/split_manifest.csv" download>Split manifest</a></p>'
                   '<p>Nhóm SlightSeek: Phạm Duy Anh (2310139), Nguyễn Phan Tuấn Duy (2310491).</p>')
-    inner = hero + '<div class="project-layout"><article class="project-content">' + resources(old, 'intel_image_classification_trained.ipynb', date)
+    resource_html = resources(old, 'intel_image_classification_trained.ipynb', date, run_id)
+    if eda_source is not None:
+        resource_html = resource_html.replace('<h3>Notebook</h3>', '<h3>Bước 2 · Huấn luyện và đánh giá (T4 GPU)</h3>')
+        eda_row = ('<div class="resource-item"><div><h3>Bước 1 · Khám phá dữ liệu (CPU)</h3>'
+                   '<p>EDA đầy đủ có output CPU đã xác minh: kiểm toán, bảy biểu đồ và quyết định tiền xử lý. '
+                   'Tải file và upload vào Colab CPU; notebook chạy độc lập.</p></div><div class="resource-actions">'
+                   '<a class="text-link" href="../notebooks/intel_image_classification_eda.ipynb" download>Tải notebook EDA có output</a></div></div>')
+        marker = re.search(r'<div class="resource-item">\s*<div>\s*<h3>Bước 2', resource_html).start()
+        resource_html = resource_html[:marker] + eda_row + resource_html[marker:]
+    inner = hero + '<div class="project-layout"><article class="project-content">' + resource_html
     inner += section('dataset', 'Mô tả tập dữ liệu và EDA', dataset, 1)
     inner += section('preparation', 'Chuẩn bị dữ liệu', preparation, 2)
     inner += section('analysis', 'Mô hình và kết quả', analysis, 3)
@@ -402,11 +463,12 @@ def main():
     parser.add_argument('--text-results', type=Path)
     parser.add_argument('--image-results', type=Path)
     parser.add_argument('--eda-results', type=Path)
+    parser.add_argument('--image-eda-results', type=Path)
     args = parser.parse_args()
     if args.text_results:
         text_report(args.text_results, args.eda_results)
     if args.image_results:
-        image_report(args.image_results)
+        image_report(args.image_results, args.image_eda_results)
 
 
 if __name__ == '__main__':

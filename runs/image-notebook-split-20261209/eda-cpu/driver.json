@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "session": "co5177-image-eda-split",
+  "kind": "image-eda",
+  "started_utc": "2026-12-09T04:14:33.464046+00:00",
+  "source_sha256": "5775cd04e01cb74b19dd66a5293938cd8150453c65d76072f729e4429450a2da",
+  "vm_released": true,
+  "completed_utc": "2026-12-09T04:18:04.029692+00:00"
+}

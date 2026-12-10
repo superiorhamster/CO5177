@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "mode": "full",
+  "kind": "image",
+  "session": "co5177-full-image-full",
+  "started_utc": "2026-12-09T12:54:54.879431+00:00",
+  "source_sha256": "46a4fc32ccc12eac67e669e1f0b8c044bf029f8cc56cade0ff4cb6ff3a83ae7c",
+  "vm_released": true,
+  "completed_utc": "2026-12-09T14:15:41.174610+00:00"
+}
