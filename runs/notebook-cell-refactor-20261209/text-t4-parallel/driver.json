@@ -1,9 +1,0 @@
-{
-  "status": "passed",
-  "session": "co5177-cells-text-parallel",
-  "kind": "text",
-  "started_utc": "2026-12-09T04:00:54.568689+00:00",
-  "source_sha256": "e4e0934ca4dfc8ddb88d99198364d660129d834390c3d6d20f0c622296052383",
-  "vm_released": true,
-  "completed_utc": "2026-12-09T04:09:49.163986+00:00"
-}

@@ -1,9 +1,0 @@
-{
-  "status": "passed",
-  "session": "co5177-cells-image",
-  "kind": "image",
-  "started_utc": "2026-12-09T03:29:38.007156+00:00",
-  "source_sha256": "7bc6a8de51c05db99774bbb97a260a713d69dc21c1b7eea5762ca15f139ac0e0",
-  "vm_released": true,
-  "completed_utc": "2026-12-09T03:38:14.026354+00:00"
-}

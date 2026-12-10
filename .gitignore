@@ -1,4 +1,34 @@
-# Python caches and local environments
+# Ignore everything except the website, notebooks, and reports below.
+/*
+!/.gitignore
+!/.gitattributes
+
+# Website and its build/deployment entry points
+!/index.html
+!/.nojekyll
+!/pages/
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/pages.yml
+!/scripts/
+/scripts/*
+!/scripts/build_site.py
+
+# Notebook sources; website downloads are included under pages/.
+!/ipynb/
+
+# Report sources, original template, and deliverable PDFs/Overleaf packages
+!/report/
+!/HCMUT_RP_template/
+!/SlightSeek-report-overleaf.zip
+!/output/
+/output/*
+!/output/pdf/
+!/output/reports/
+
+# Generated/local files within the retained directories
 __pycache__/
 *.py[cod]
 .venv/
@@ -11,20 +41,16 @@ venv/
 # Notebook autosave checkpoints (keep the actual notebooks)
 .ipynb_checkpoints/
 
-# Local environment variables (keep example templates)
+# Local environment variables
 .env
 .env.*
-!.env.example
-!.env.*.example
 
-# Optional local JavaScript tooling
+# Local JavaScript tooling
 node_modules/
 
-# Editor state; keep shared formatting and extension settings
+# Editor state
 .idea/
-.vscode/*
-!.vscode/settings.json
-!.vscode/extensions.json
+.vscode/
 *.swp
 *.swo
 *~
@@ -35,13 +61,19 @@ Thumbs.db
 Desktop.ini
 *.log
 
-# Keep index.html, .nojekyll, and pages/ (assets, partials, project pages) tracked.
-# GitHub Pages publishes those files directly.
+# LaTeX intermediates (keep sources, PDFs, fonts, and Overleaf packages)
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
 
-/BTL_Planning/
+# Saved models and incomplete transfers are local artifacts.
 /pages/assets/Adult_Census_Income_Results/Saved_models/
-
-# Selected trained weights are local artifacts; reports publish metrics and figures.
-/runs/**/selected-checkpoints.zip
-/runs/**/selected-checkpoints.zip.partial
-/runs/**/.download-part-*
+*.partial
+.download-part-*
